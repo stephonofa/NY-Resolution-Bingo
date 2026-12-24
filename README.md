@@ -1,129 +1,122 @@
-# New Years Resolution Bingo
+# Resolution Bingo
 
-A social web app that turns New Year’s resolutions into a shared bingo game. Friends create 25 resolutions, rate difficulty, post “tweet-style” progress updates tied to specific bingo tiles, and receive AI-assisted momentum indicators (🟢/🟡/🔴 with intensity based on strength of evidence).
+New Year's resolution bingo for a group of friends. Everyone writes 25 resolutions, a friend arranges them into a 5×5
+card, and then you check in on your goals all year.
 
-## Why this exists
+## How the game works
 
-This project is built as an end-to-end learning build to develop practical, industry-relevant software engineering skills:
-- full-stack architecture (React + FastAPI),
-- relational data modeling (PostgreSQL),
-- async backend patterns (async SQLAlchemy),
-- secure authentication (httpOnly cookies, refresh rotation, CSRF),
-- and applied AI in a product feature (interpretable progress signals).
+1. **Start a group.** One person creates the group and gets two links: an invite link for everyone, and a private
+   personal link for themselves.
+2. **Friends join** through the invite link and pick a name. There are no passwords. Each person gets their own
+   personal link, and their phone remembers them. The invite link keeps working, so people can join later in the year.
+3. **Everyone writes 25 resolutions**, with an optional tag on each. Drafts save as you type.
+4. **Rate difficulty.** Once a list is submitted, friends rate each goal from 1 to 10.
+5. **Hand out the lists.** The group's creator presses one button and every submitted list goes to another friend.
+   Nobody gets their own list. In the first round everyone arranges exactly one card.
+6. **Arrange.** Each person places their friend's 25 goals on the card, then locks it in. A bingo needs five in a row,
+   so where the hard goals go matters.
+7. **Play.** On your live card, tap a tile to post a check-in (on track, stalled or slipping) or stamp it as done.
+   Tiles take a colour from recent check-ins, finished lines are detected as bingos, and everything shows up in the
+   group feed.
+8. **Late joiners** write their 25 and the creator hands out lists again. Only the new lists are assigned.
 
-## Core Features
+There is also a standings table (bingos, goals done, points weighted by difficulty) and a "hardest goals" list.
 
-- **Groups + invitations**: private friend groups with membership-based authorization
-- **Bingo cards**: each user creates 25 resolutions → a 5×5 card is generated
-- **Difficulty ratings**: friends rate each resolution from 1–10 → “hardest goals” leaderboard
-- **Social feed**: updates appear in a group feed and must be tied to a specific resolution/tile
-- **Tags**: per-group user-created tags with seeded defaults (for resolutions + updates)
-- **AI progress signal**: updates are classified as:
-  - 🟢 forward progress
-  - 🟡 mixed/stagnant
-  - 🔴 regression
-  - with **color intensity** reflecting aggregated strength from recent updates
+## Reminders
 
-## Architecture
+Nothing here costs money or needs an API key.
 
-**Backend**
-- FastAPI (Python)
-- PostgreSQL
-- async SQLAlchemy + Alembic migrations
-- Auth: httpOnly cookie-based access + refresh tokens with refresh rotation
-- CSRF: double-submit token flow for state-changing requests
+- **In the app:** a banner when you have something to do or have not checked in for a week.
+- **Calendar:** "Add a weekly calendar reminder" under More adds a repeating Sunday 6 pm event to any phone.
+- **Notifications:** "Turn on notifications" under More. Every Sunday at 23:00 UTC the app notifies anyone who has not
+  checked in for a week, has not written their list, or has a card to arrange. On an iPhone this only works after
+  adding the site to the Home Screen.
+- **Discord (optional):** paste a channel webhook address under More and the app posts weekly standings and who has
+  gone quiet.
 
-**Frontend**
-- React + TypeScript
-- Redux Toolkit + RTK Query
-- Responsive UI (mobile-friendly)
+The group's creator can also press "Send this week's reminders now".
 
-Detailed architecture in architecture.md (see below)
+## Put it online
 
-## Repo Structure
-```
-resolution-bingo/
-├── backend/
-│   ├── app/
-│   │   ├── main.py
-│   │   ├── core/          # config, security, settings
-│   │   ├── db/            # async engine, session
-│   │   ├── models/        # ORM models
-│   │   ├── api/           # routers (auth, groups, updates, etc.)
-│   │   └── services/      # AI logic, scoring, helpers
-│   ├── alembic/
-│   ├── tests/
-│   └── .env.example
-│
-├── frontend/
-│   ├── src/
-│   │   ├── app/           # Redux store
-│   │   ├── features/      # slices + RTK Query APIs
-│   │   ├── components/
-│   │   ├── pages/
-│   │   └── styles/
-│   └── vite.config.ts
-│
-├── docs/
-│   ├── architecture.md    # detailed archictecture
-│   └──  day-logs/
-│       ├── day-01.md
-│       ├── day-02.md
-│       └── ...
-│
-├── docker-compose.yml
-├── README.md
-└── .gitignore
-```
+It runs as a single [Cloudflare Worker](https://developers.cloudflare.com/workers/) with a D1 database. Both are on
+Cloudflare's free plan, which is far more than a friend group needs, and the site does not sleep or expire.
 
-## Local Development
+You need a free Cloudflare account and Node 20 or newer.
 
-### Prerequisites
-- Docker + Docker Compose
-- Python 3.11+ (recommended)
-- Node 18+ (recommended)
-
-### 1) Start Postgres
 ```bash
-docker compose up -d
-```
-
-### 2) Backend
-```bash
-cd backend
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt  # or install packages manually during early dev
-uvicorn app.main:app --reload --port 8000
-```
-
-### 3) Frontend
-```bash
-cd frontend
 npm install
-npm run dev
+npx wrangler login        # opens a browser to connect your Cloudflare account
+npm run deploy
 ```
 
-Backend health check:
-* ```GET http://localhost:8000/health```
+The first deploy creates the database for you and prints the site's address, something like
+`https://ny-resolution-bingo.<your-name>.workers.dev`. Open it, start your group, and send the invite link to your
+friends. The app creates its own tables the first time it is opened.
 
-## Security Notes (high level)
-* Tokens are stored in **httpOnly cookies** to reduce XSS token theft risk.
-* Refresh tokens are **rotated** on use to reduce replay risk.
-* CSRF is mitigated via **double-submit tokens** for all state-changing requests.
-* All group data access is protected by **membership checks**.
+If the deploy stops and asks for a database id instead of creating one, run
+`npx wrangler d1 create ny-resolution-bingo`, paste the `database_id` it prints into `wrangler.jsonc` next to
+`database_name`, and deploy again.
 
-## Learning Notes
-Daily learning notes are kept in:
-* ```docs/day-logs/day-01.md```
-* ```docs/day-logs/day-02.md```
-* ...
+To deploy without a laptop, Cloudflare can also build from GitHub: in the dashboard choose Workers & Pages, create a
+Worker by importing this repository, and use `npm run build` as the build command and `npx wrangler deploy` as the
+deploy command.
 
-These logs capture design decisions, tradeoffs, and implementation details to make the project reusable as a reference for future builds.
+### If you lose the creator's personal link
 
-## Roadmap/Future Improvements
-* Media uploads via object storage + signed URLs
-* Background jobs for weekly summaries / reminders
-* Notifications (email first; push notifications later)
-* Caching for tile status aggregation
-* Accessibility mode (icons/patterns for colorblind support)
+Friends who lose their link can get a new one from the creator, under More. If the creator loses theirs, make a new one
+from a terminal:
+
+```bash
+node -e "const c=require('crypto');const t=c.randomBytes(20).toString('hex');console.log('your new link ends in /#/k/'+t);console.log('hash: '+c.createHash('sha256').update(t).digest('hex'))"
+npx wrangler d1 execute ny-resolution-bingo --remote --command "UPDATE members SET token_hash='PASTE_HASH_HERE' WHERE is_admin=1"
+```
+
+## Run it on your own computer
+
+```bash
+npm install
+npm run dev        # the app on http://localhost:5173, the API on http://localhost:8787
+```
+
+Local data lives in `.wrangler/state` and is separate from the real site.
+
+```bash
+npm test           # game rules: bingo lines, tile colours, who arranges whose card, reminders
+npm run typecheck
+
+# whole game, start to finish, against a local server with an empty database
+rm -rf .wrangler/state
+npx wrangler dev --port 8787     # in one terminal
+npm run test:e2e                 # in another
+```
+
+## What is where
+
+```
+worker/        the API (Hono on a Cloudflare Worker)
+  index.ts       every route
+  schema.ts      the database tables, created on first use
+  reminders.ts   the weekly reminder run
+  push.ts        notifications
+shared/        game rules and types used by both sides
+src/           the web app (React)
+public/        icons, web app manifest, service worker for notifications
+tests/         unit tests and the end-to-end script
+docs/          architecture notes
+```
+
+More detail is in [docs/architecture.md](docs/architecture.md).
+
+## Good to know
+
+- A personal link is the only thing standing between someone and an account. Treat it like a password.
+- Everyone in a group can read every submitted list, check-in and rating average. Individual ratings are private.
+- One site holds up to 5 groups of up to 40 people each. Both numbers are constants at the top of `worker/index.ts`.
+- A list cannot be edited once it has been handed out, and a card cannot be rearranged once it is locked in. Until
+  then the creator can pass an unarranged card to someone else.
+
+## History
+
+This started in December 2025 as a FastAPI + PostgreSQL + Redux learning build with password sign-in and AI-scored
+check-ins. It was finished a year later with a smaller goal: something free and simple that a group of friends can
+actually use. The original scaffold is in the first commit, and the day logs in `docs/day-logs` are from that build.

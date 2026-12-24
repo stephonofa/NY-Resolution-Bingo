@@ -1,0 +1,25 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ny-resolution-bingo",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": true },
+
+  // The built React app. Anything that is not /api/* is served from here,
+  // and unknown paths fall back to index.html.
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+
+  // No database_id on purpose: `wrangler deploy` creates the database on the
+  // first deploy and remembers it. The app creates its own tables on first use.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "ny-resolution-bingo" }
+  ],
+
+  // Weekly reminder run: Sundays 23:00 UTC (5 pm Central in winter, 6 pm in summer).
+  "triggers": { "crons": ["0 23 * * SUN"] }
+}

@@ -1,19 +1,7 @@
-# --- Python ---
-__pycache__/
-*.pyc
-.venv/
-.env
-
-# --- Node ---
 node_modules/
 dist/
-
-# --- OS ---
+.wrangler/
+.dev.vars
+.env
 .DS_Store
-
-# --- DB ---
-.pgdata/
-
-# --- IDE ---
-.vscode/*
-!.vscode/settings.json
+*.log
