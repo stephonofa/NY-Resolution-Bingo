@@ -43,31 +43,31 @@ function seededRandom(seed: number) {
   }
 }
 
-/** A bingo dauber's ink blot. Each tile gets its own slightly different one. */
-export function Blot({ seed }: { seed: number }) {
-  const { path, dots, turn } = useMemo(() => {
+/** The wax seal pressed onto a finished goal. Each tile's seal sits a little differently. */
+export function Seal({ seed }: { seed: number }) {
+  const { path, drips, turn } = useMemo(() => {
     const rnd = seededRandom(seed)
-    const n = 11
-    const pts = Array.from({ length: n }, (_, i) => {
-      const angle = (i / n) * Math.PI * 2
-      const radius = 37 + rnd() * 7
-      return [Math.cos(angle) * radius, Math.sin(angle) * radius]
-    })
-    const mid = (a: number[], b: number[]) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
-    const f = (p: number[]) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`
-    let d = `M${f(mid(pts[n - 1], pts[0]))}`
-    for (let i = 0; i < n; i++) d += `Q${f(pts[i])} ${f(mid(pts[i], pts[(i + 1) % n]))}`
+    const scallops = 13
+    const base = 38 + rnd() * 2.5
+    const steps = 104
+    let d = ''
+    for (let i = 0; i < steps; i++) {
+      const angle = (i / steps) * Math.PI * 2
+      const radius = base + 2.6 * Math.cos(angle * scallops)
+      d += `${i ? 'L' : 'M'}${(Math.cos(angle) * radius).toFixed(1)} ${(Math.sin(angle) * radius).toFixed(1)}`
+    }
     const splash = Array.from({ length: 2 }, () => {
       const angle = rnd() * Math.PI * 2
-      return { x: Math.cos(angle) * 47, y: Math.sin(angle) * 47, r: 1.5 + rnd() * 2 }
+      return { x: Math.cos(angle) * 48, y: Math.sin(angle) * 48, r: 1.4 + rnd() * 1.8 }
     })
-    return { path: d + 'Z', dots: splash, turn: Math.round(rnd() * 360) }
+    return { path: d + 'Z', drips: splash, turn: Math.round(rnd() * 360) }
   }, [seed])
   return (
-    <svg className="blot" viewBox="-52 -52 104 104" aria-hidden="true" style={{ rotate: `${turn}deg` }}>
+    <svg className="seal" viewBox="-52 -52 104 104" aria-hidden="true" style={{ rotate: `${turn}deg` }}>
       <path d={path} />
-      {dots.map((dot, i) => (
-        <circle key={i} cx={dot.x} cy={dot.y} r={dot.r} />
+      <circle className="seal-ring" r="31" />
+      {drips.map((drip, i) => (
+        <circle key={i} cx={drip.x} cy={drip.y} r={drip.r} />
       ))}
     </svg>
   )
@@ -117,7 +117,7 @@ export function BingoCard({ tiles, onTile, selectedId, winning, arranging, justD
               <span className="tile-text">{tile.text}</span>
               {signal && <Mark signal={signal} />}
               {arranging && tile.ratingAvg !== null && <span className="tile-difficulty">{tile.ratingAvg}</span>}
-              {done && <Blot seed={tile.id} />}
+              {done && <Seal seed={tile.id} />}
             </button>
           )
         })}

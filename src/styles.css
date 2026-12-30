@@ -1,22 +1,27 @@
-/* Resolution Bingo. A printed bingo card and a purple dauber:
-   navy ink on white card stock, with the dauber as the one loud thing. */
+/* Resolution Bingo. A storybook page by moonlight: plum ink on moon-white
+   paper, gold leaf for the ornaments, and an amethyst wax seal for every
+   finished goal. Headings are hand-lettered script; everything you read at
+   length is a calligraphic book face. */
 
 :root {
-  --paper: #eef1f5;
-  --card: #ffffff;
-  --ink: #16233f;
-  --ink-soft: #586581;
-  --rule: #d3dae6;
-  --dauber: #6a35d9;
-  --dauber-wash: #efe9fd;
-  --green: #12905d;
-  --amber: #d2930b;
-  --red: #d6402d;
+  --paper: #f1ecf7;
+  --card: #fffdf7;
+  --ink: #2c1a47;
+  --ink-soft: #66577f;
+  --rule: #dfd3ea;
+  --gold: #b98a2e;
+  --gold-light: #ecd595;
+  --gold-rule: #e3d4ae;
+  --dauber: #7440c9;
+  --dauber-wash: #f0e8fc;
+  --green: #178a5c;
+  --amber: #c98b0a;
+  --red: #cf3b3b;
 
-  --display: 'Bricolage Grotesque Variable', 'Arial Narrow', system-ui, sans-serif;
-  --body: 'Bricolage Grotesque Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --display: 'Pacifico', 'Snell Roundhand', 'Brush Script MT', cursive;
+  --body: 'Alegreya Variable', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
 
-  --tabs-height: 3.75rem;
+  --tabs-height: 3.9rem;
   color-scheme: light;
 }
 
@@ -33,8 +38,9 @@ body {
   background: var(--paper);
   color: var(--ink);
   font-family: var(--body);
-  font-size: 1rem;
-  line-height: 1.45;
+  font-size: 1.08rem;
+  line-height: 1.4;
+  font-synthesis: none;
 }
 
 body.sheet-open {
@@ -74,7 +80,7 @@ button {
 }
 
 strong {
-  font-weight: 700;
+  font-weight: 800;
 }
 
 .muted {
@@ -82,12 +88,12 @@ strong {
 }
 
 .small {
-  font-size: 0.85rem;
+  font-size: 0.9rem;
 }
 
 .error {
   color: var(--red);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 /* ---------------------------------------------------------------- layout */
@@ -95,7 +101,7 @@ strong {
 .page {
   max-width: 34rem;
   margin: 0 auto;
-  padding: 1rem 1rem calc(var(--tabs-height) + 2rem + env(safe-area-inset-bottom));
+  padding: 1.1rem 1rem calc(var(--tabs-height) + 2rem + env(safe-area-inset-bottom));
 }
 
 .page > section > * + *,
@@ -112,6 +118,7 @@ strong {
   text-align: center;
 }
 
+/* The night sky: plum, with a few gold stars. */
 .topbar {
   position: sticky;
   top: 0;
@@ -120,24 +127,26 @@ strong {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.55rem 1rem;
-  padding-top: calc(0.55rem + env(safe-area-inset-top));
-  background: var(--ink);
-  color: #fff;
+  padding: 0.4rem 1rem 0.5rem;
+  padding-top: calc(0.4rem + env(safe-area-inset-top));
+  background-color: var(--ink);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='56'%3E%3Cg fill='%23ecd595'%3E%3Cpath opacity='.55' d='M150 6q.7 4.3 5 5-4.3.7-5 5-.7-4.3-5-5 4.300-.7 5-5z'/%3E%3Cpath opacity='.4' d='M196 30q.5 3 3.500 3.500-3 .5-3.500 3.500-.5-3-3.500-3.500 3-.5 3.500-3.500z'/%3E%3Cpath opacity='.3' d='M112 34q.4 2.400 2.800 2.800-2.400.4-2.800 2.800-.4-2.400-2.800-2.800 2.400-.4 2.800-2.800z'/%3E%3Ccircle opacity='.45' cx='172' cy='44' r='1'/%3E%3Ccircle opacity='.35' cx='128' cy='12' r='.9'/%3E%3Ccircle opacity='.3' cx='208' cy='10' r='.8'/%3E%3C/g%3E%3C/svg%3E");
+  background-position: right top;
+  background-repeat: no-repeat;
+  border-bottom: 1.5px solid var(--gold);
+  color: var(--card);
 }
 
 .topbar-group {
   font-family: var(--display);
-  font-stretch: 75%;
-  font-weight: 800;
-  font-size: 1.35rem;
-  letter-spacing: 0.01em;
+  font-size: 1.4rem;
+  line-height: 1.5;
 }
 
 .topbar-year {
-  margin-left: 0.5rem;
-  opacity: 0.7;
-  font-weight: 500;
+  margin-left: 0.55rem;
+  color: var(--gold-light);
+  font-weight: 600;
 }
 
 .icon-btn {
@@ -158,13 +167,13 @@ strong {
   height: 1.4rem;
   fill: none;
   stroke: currentColor;
-  stroke-width: 2;
+  stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
 .tab:last-child svg {
-  stroke-width: 3.4;
+  stroke-width: 3.2;
 }
 
 .spinning {
@@ -185,31 +194,44 @@ strong {
   grid-template-columns: repeat(5, 1fr);
   padding-bottom: env(safe-area-inset-bottom);
   background: var(--card);
-  border-top: 2px solid var(--ink);
+  border-top: 1.5px solid var(--gold);
 }
 
 .tab {
   position: relative;
   display: grid;
   justify-items: center;
-  gap: 0.1rem;
+  gap: 0.05rem;
   height: var(--tabs-height);
-  padding: 0.5rem 0 0.35rem;
+  padding: 0.6rem 0 0.3rem;
   border: 0;
   background: none;
   color: var(--ink-soft);
-  font-size: 0.75rem;
+  font-size: 0.86rem;
   font-weight: 600;
 }
 
 .tab-current {
   color: var(--ink);
-  box-shadow: inset 0 4px 0 var(--dauber);
+  font-weight: 800;
+}
+
+/* A small gold star marks where you are. */
+.tab-current::before {
+  content: '';
+  position: absolute;
+  top: -0.5rem;
+  left: 50%;
+  width: 1rem;
+  height: 1rem;
+  translate: -50% 0;
+  background: var(--gold);
+  clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%);
 }
 
 .tab-dot {
   position: absolute;
-  top: 0.45rem;
+  top: 0.5rem;
   left: calc(50% + 0.55rem);
   width: 0.6rem;
   height: 0.6rem;
@@ -220,10 +242,20 @@ strong {
 
 .section-title {
   font-family: var(--display);
-  font-stretch: 75%;
-  font-weight: 800;
-  font-size: 1.75rem;
-  line-height: 1.1;
+  font-weight: 400;
+  font-size: 1.85rem;
+  line-height: 1.35;
+}
+
+/* A gold flourish under each heading: a star and a trailing line. */
+.section-title::after {
+  content: '';
+  display: block;
+  width: 5.5rem;
+  height: 0.7rem;
+  margin-top: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 88 11'%3E%3Cpath fill='%23b98a2e' d='M6 0q.8 4.700 6 5.500-5.200.8-6 5.500-.8-4.700-6-5.500 5.200-.8 6-5.500z'/%3E%3Cpath stroke='%23b98a2e' stroke-width='1.300' stroke-linecap='round' d='M17 5.500h58'/%3E%3Ccircle fill='%23b98a2e' cx='82' cy='5.500' r='1.600'/%3E%3C/svg%3E")
+    left center / contain no-repeat;
 }
 
 section > .section-title:not(:first-child) {
@@ -241,9 +273,10 @@ section > .section-title:not(:first-child) {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: 3px;
-  padding: 3px;
+  padding: 7px;
   background: var(--ink);
-  border-radius: 8px;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 2.5px var(--ink), inset 0 0 0 4px var(--gold);
 }
 
 .masthead-letters span {
@@ -253,35 +286,21 @@ section > .section-title:not(:first-child) {
   aspect-ratio: 1;
   background: var(--card);
   border-radius: 4px;
-  font-family: var(--display);
-  font-stretch: 75%;
   font-weight: 800;
-  font-size: clamp(2.5rem, 15vw, 5rem);
+  font-size: clamp(2.4rem, 14vw, 4.6rem);
   line-height: 1;
-}
-
-/* One daubed square, like the first stamp on a fresh card. */
-.masthead-letters .daubed::after {
-  content: '';
-  position: absolute;
-  inset: 9%;
-  border-radius: 47% 53% 50% 50% / 52% 48% 53% 47%;
-  background: var(--dauber);
-  opacity: 0.6;
-  mix-blend-mode: multiply;
 }
 
 .masthead h1 {
-  margin-top: 1rem;
+  margin-top: 1.1rem;
   font-family: var(--display);
-  font-stretch: 75%;
-  font-weight: 800;
-  font-size: clamp(2.2rem, 11vw, 3.4rem);
-  line-height: 1;
+  font-weight: 400;
+  font-size: clamp(2.5rem, 12.5vw, 3.9rem);
+  line-height: 1.25;
 }
 
 .lede {
-  font-size: 1.15rem;
+  font-size: 1.25rem;
   max-width: 30rem;
 }
 
@@ -291,8 +310,8 @@ section > .section-title:not(:first-child) {
 .notice {
   padding: 1rem;
   background: var(--card);
-  border: 1.5px solid var(--rule);
-  border-radius: 8px;
+  border: 1.5px solid var(--gold-rule);
+  border-radius: 12px;
 }
 
 .panel > * + *,
@@ -300,8 +319,16 @@ section > .section-title:not(:first-child) {
   margin-top: 0.75rem;
 }
 
+.panel h2 {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 1.5rem;
+  line-height: 1.35;
+}
+
 .panel h3 {
-  font-size: 1.05rem;
+  font-size: 1.15rem;
+  font-weight: 800;
 }
 
 .notice-todo {
@@ -312,17 +339,17 @@ section > .section-title:not(:first-child) {
 .form label,
 .checkin label {
   display: block;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 input,
 select,
 textarea {
   width: 100%;
-  padding: 0.6rem 0.7rem;
+  padding: 0.55rem 0.7rem;
   background: var(--card);
   border: 1.5px solid var(--ink-soft);
-  border-radius: 6px;
+  border-radius: 8px;
 }
 
 .form label input {
@@ -335,7 +362,8 @@ textarea {
 }
 
 ::placeholder {
-  color: #8d98ae;
+  color: #9a8eae;
+  font-style: normal;
 }
 
 .btn {
@@ -343,11 +371,11 @@ textarea {
   align-items: center;
   justify-content: center;
   min-height: 2.75rem;
-  padding: 0.55rem 1rem;
+  padding: 0.5rem 1.1rem;
   background: var(--card);
   border: 1.5px solid var(--ink);
-  border-radius: 8px;
-  font-weight: 650;
+  border-radius: 10px;
+  font-weight: 750;
   text-align: center;
   text-decoration: none;
   color: var(--ink);
@@ -360,7 +388,7 @@ textarea {
 
 .btn-primary {
   background: var(--ink);
-  color: #fff;
+  color: var(--card);
 }
 
 .btn-stamp {
@@ -373,7 +401,7 @@ textarea {
 .btn-small {
   min-height: 2.25rem;
   padding: 0.3rem 0.7rem;
-  font-size: 0.85rem;
+  font-size: 0.92rem;
 }
 
 .link {
@@ -381,7 +409,7 @@ textarea {
   background: none;
   border: 0;
   color: var(--dauber);
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 0.15em;
 }
@@ -412,7 +440,7 @@ textarea {
 }
 
 .link-box {
-  font-size: 0.85rem;
+  font-size: 0.9rem;
   background: var(--paper);
 }
 
@@ -424,30 +452,32 @@ textarea {
 
 .chip {
   display: inline-block;
-  padding: 0.1rem 0.55rem;
-  border: 1.5px solid var(--ink);
+  padding: 0.05rem 0.6rem;
+  border: 1.5px solid var(--gold);
   border-radius: 99px;
-  font-size: 0.8rem;
-  font-weight: 600;
+  background: #fbf3dc;
+  font-size: 0.88rem;
+  font-weight: 700;
 }
 
 /* ---------------------------------------------------------------- the bingo card */
 
+/* A plum frame with a line of gold leaf set into it. */
 .card {
-  padding: 3px;
+  padding: 7px;
   background: var(--ink);
-  border-radius: 8px;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 2.5px var(--ink), inset 0 0 0 4px var(--gold);
 }
 
 .card-head {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  color: #fff;
-  font-family: var(--display);
-  font-stretch: 75%;
+  padding-bottom: 2px;
+  color: var(--gold-light);
   font-weight: 800;
-  font-size: clamp(1.5rem, 8vw, 2.4rem);
-  line-height: 1.25;
+  font-size: clamp(1.5rem, 7.6vw, 2.3rem);
+  line-height: 1.3;
   text-align: center;
 }
 
@@ -468,10 +498,9 @@ textarea {
   background: var(--card);
   border: 0;
   border-radius: 3px;
-  font-size: clamp(0.58rem, 2.7vw, 0.8rem);
-  font-stretch: 85%;
-  font-weight: 550;
-  line-height: 1.13;
+  font-size: clamp(0.64rem, 2.95vw, 0.86rem);
+  font-weight: 650;
+  line-height: 1.08;
   text-align: center;
 }
 
@@ -490,17 +519,19 @@ textarea {
 }
 
 .tile-green {
-  background: color-mix(in srgb, var(--green) calc(var(--strength, 0.5) * 30%), #fff);
+  background: color-mix(in srgb, var(--green) calc(var(--strength, 0.5) * 30%), var(--card));
 }
 .tile-yellow {
-  background: color-mix(in srgb, var(--amber) calc(var(--strength, 0.5) * 34%), #fff);
+  background: color-mix(in srgb, var(--amber) calc(var(--strength, 0.5) * 36%), var(--card));
 }
 .tile-red {
-  background: color-mix(in srgb, var(--red) calc(var(--strength, 0.5) * 30%), #fff);
+  background: color-mix(in srgb, var(--red) calc(var(--strength, 0.5) * 30%), var(--card));
 }
 
+/* A finished line is gilded. */
 .tile-winning {
   background: var(--dauber-wash);
+  box-shadow: inset 0 0 0 2px var(--gold);
 }
 
 .tile-selected {
@@ -523,10 +554,11 @@ textarea {
 
 .tile-difficulty {
   position: absolute;
-  top: 1px;
+  top: 0;
   right: 3px;
-  font-size: 0.62rem;
+  font-size: 0.7rem;
   font-weight: 800;
+  font-variant-numeric: lining-nums;
   color: var(--dauber);
 }
 
@@ -548,18 +580,26 @@ textarea {
   fill: var(--red);
 }
 
-.blot {
+/* The wax seal on a finished goal. */
+.seal {
   position: absolute;
-  inset: 4%;
-  width: 92%;
-  height: 92%;
+  inset: 3%;
+  width: 94%;
+  height: 94%;
   fill: var(--dauber);
-  opacity: 0.6;
+  opacity: 0.58;
   mix-blend-mode: multiply;
   pointer-events: none;
 }
 
-.tile-stamping .blot {
+.seal-ring {
+  fill: none;
+  stroke: #fff;
+  stroke-opacity: 0.6;
+  stroke-width: 1.6;
+}
+
+.tile-stamping .seal {
   animation: stamp 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both;
 }
 
@@ -585,7 +625,7 @@ textarea {
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem 1rem;
-  font-size: 0.85rem;
+  font-size: 0.92rem;
   color: var(--ink-soft);
 }
 
@@ -594,9 +634,10 @@ textarea {
   width: 0.8em;
   height: 0.8em;
   margin-right: 0.15em;
-  border-radius: 47% 53% 50% 50% / 52% 48% 53% 47%;
+  border-radius: 50%;
   background: var(--dauber);
-  opacity: 0.7;
+  box-shadow: inset 0 0 0 1.5px var(--dauber), inset 0 0 0 2.5px rgb(255 255 255 / 0.6);
+  opacity: 0.75;
   vertical-align: -0.05em;
 }
 
@@ -618,20 +659,18 @@ textarea {
 .draft-list li::before {
   content: counter(goal);
   grid-row: span 2;
-  padding-top: 0.55rem;
-  font-family: var(--display);
-  font-stretch: 75%;
+  padding-top: 0.45rem;
   font-weight: 800;
-  font-size: 1.2rem;
+  font-size: 1.3rem;
   text-align: right;
-  color: var(--ink-soft);
+  color: var(--gold);
 }
 
 .draft-list select {
   justify-self: start;
   width: auto;
-  padding: 0.25rem 0.5rem;
-  font-size: 0.85rem;
+  padding: 0.2rem 0.5rem;
+  font-size: 0.9rem;
   border-color: var(--rule);
 }
 
@@ -644,8 +683,9 @@ textarea {
   gap: 1rem;
   padding: 0.6rem 0.6rem 0.6rem 1rem;
   background: var(--card);
-  border: 2px solid var(--ink);
-  border-radius: 10px;
+  border: 1.5px solid var(--gold);
+  border-radius: 14px;
+  box-shadow: 0 6px 18px rgb(44 26 71 / 0.16);
 }
 
 .plain-list {
@@ -667,8 +707,8 @@ textarea {
   margin-right: 0.4rem;
   text-align: right;
   text-indent: 0;
-  color: var(--ink-soft);
-  font-weight: 700;
+  color: var(--gold);
+  font-weight: 800;
 }
 
 .arrange-selected {
@@ -684,7 +724,7 @@ textarea {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  background: rgb(22 35 63 / 0.5);
+  background: rgb(44 26 71 / 0.55);
 }
 
 .sheet {
@@ -695,7 +735,8 @@ textarea {
   overflow-y: auto;
   padding: 1.25rem 1rem calc(1.5rem + env(safe-area-inset-bottom));
   background: var(--card);
-  border-radius: 14px 14px 0 0;
+  border-top: 2px solid var(--gold);
+  border-radius: 18px 18px 0 0;
   animation: rise 0.2s ease-out;
 }
 
@@ -730,14 +771,20 @@ textarea {
   padding-right: 3rem;
 }
 
-.sheet-goal,
 .sheet h2 {
   padding-right: 3rem;
   font-family: var(--display);
-  font-stretch: 85%;
-  font-weight: 750;
-  font-size: 1.45rem;
-  line-height: 1.15;
+  font-weight: 400;
+  font-size: 1.65rem;
+  line-height: 1.35;
+}
+
+/* A goal is the friend's own words, so it stays in the book face. */
+.sheet h2.sheet-goal {
+  font-family: var(--body);
+  font-weight: 800;
+  font-size: 1.55rem;
+  line-height: 1.12;
 }
 
 .sheet-owner + .sheet-goal {
@@ -752,7 +799,7 @@ textarea {
 }
 
 .done-line {
-  font-weight: 700;
+  font-weight: 800;
   color: var(--dauber);
 }
 
@@ -764,7 +811,7 @@ textarea {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   border: 1.5px solid var(--ink);
-  border-radius: 8px;
+  border-radius: 10px;
   overflow: hidden;
 }
 
@@ -773,8 +820,8 @@ textarea {
   padding: 0.4rem 0.2rem;
   background: var(--card);
   border: 0;
-  font-weight: 600;
-  font-size: 0.92rem;
+  font-weight: 650;
+  font-size: 1rem;
 }
 
 .seg + .seg {
@@ -783,16 +830,16 @@ textarea {
 
 .seg-on {
   box-shadow: inset 0 -4px 0 currentColor;
-  font-weight: 750;
+  font-weight: 800;
 }
 .seg-on.seg-green {
-  background: color-mix(in srgb, var(--green) 16%, #fff);
+  background: color-mix(in srgb, var(--green) 16%, var(--card));
 }
 .seg-on.seg-yellow {
-  background: color-mix(in srgb, var(--amber) 20%, #fff);
+  background: color-mix(in srgb, var(--amber) 22%, var(--card));
 }
 .seg-on.seg-red {
-  background: color-mix(in srgb, var(--red) 16%, #fff);
+  background: color-mix(in srgb, var(--red) 16%, var(--card));
 }
 
 .seg:focus-visible {
@@ -811,6 +858,7 @@ textarea {
   display: grid;
   grid-template-columns: repeat(10, 1fr);
   gap: 3px;
+  font-variant-numeric: lining-nums;
 }
 
 .rate {
@@ -818,8 +866,8 @@ textarea {
   padding: 0;
   background: var(--card);
   border: 1.5px solid var(--ink-soft);
-  border-radius: 6px;
-  font-weight: 700;
+  border-radius: 8px;
+  font-weight: 800;
 }
 
 .rate-on {
@@ -829,7 +877,8 @@ textarea {
 }
 
 .history h3 {
-  font-size: 1rem;
+  font-size: 1.1rem;
+  font-weight: 800;
 }
 
 .history ul {
@@ -856,12 +905,16 @@ textarea {
   width: 100%;
   padding: 0.7rem 0.8rem;
   background: var(--card);
-  border: 1.5px solid var(--rule);
-  border-radius: 8px;
+  border: 1.5px solid var(--gold-rule);
+  border-radius: 12px;
   text-align: left;
 }
 
-.member-row strong,
+.member-row strong {
+  display: block;
+  font-size: 1.15rem;
+}
+
 .member-row .small {
   display: block;
 }
@@ -870,9 +923,10 @@ textarea {
   display: grid;
   grid-template-columns: repeat(5, 0.5rem);
   gap: 2px;
-  padding: 2px;
+  padding: 3px;
   background: var(--ink);
-  border-radius: 3px;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px var(--gold);
 }
 
 .mini i {
@@ -881,19 +935,19 @@ textarea {
   background: var(--card);
 }
 .mini .mini-empty {
-  background: #44506b;
+  background: #55426f;
 }
 .mini .mini-done {
-  background: #a685ea;
+  background: #b08fea;
 }
 .mini .mini-green {
-  background: #7fc6a6;
+  background: #84c8a8;
 }
 .mini .mini-yellow {
-  background: #e8c56f;
+  background: #e7c46d;
 }
 .mini .mini-red {
-  background: #e88f83;
+  background: #e79090;
 }
 
 .goal-list {
@@ -908,23 +962,21 @@ textarea {
   width: 100%;
   padding: 0.6rem 0.8rem;
   background: var(--card);
-  border: 1.5px solid var(--rule);
-  border-radius: 6px;
+  border: 1.5px solid var(--gold-rule);
+  border-radius: 10px;
   text-align: left;
 }
 
 .goal-list button .small {
   flex: none;
-  font-weight: 700;
+  font-weight: 800;
   color: var(--dauber);
 }
 
 .rate-goal {
-  font-family: var(--display);
-  font-stretch: 85%;
-  font-weight: 750;
-  font-size: 1.5rem;
-  line-height: 1.15;
+  font-weight: 800;
+  font-size: 1.6rem;
+  line-height: 1.12;
 }
 
 .feed {
@@ -935,8 +987,8 @@ textarea {
 .feed-item {
   padding: 0.8rem;
   background: var(--card);
-  border: 1.5px solid var(--rule);
-  border-radius: 8px;
+  border: 1.5px solid var(--gold-rule);
+  border-radius: 12px;
 }
 
 .feed-item > * + * {
@@ -950,9 +1002,13 @@ textarea {
   gap: 1rem;
 }
 
+.feed-head strong {
+  font-size: 1.12rem;
+}
+
 .feed-status {
-  font-size: 0.85rem;
-  font-weight: 700;
+  font-size: 0.92rem;
+  font-weight: 800;
 }
 
 .feed-goal {
@@ -961,22 +1017,21 @@ textarea {
   padding: 0.2rem 0 0.2rem 0.6rem;
   background: none;
   border: 0;
-  border-left: 3px solid var(--rule);
+  border-left: 3px solid var(--gold-rule);
   color: var(--ink-soft);
-  font-size: 0.9rem;
+  font-size: 0.96rem;
   text-align: left;
 }
 
 .feed-bingo {
-  border-color: var(--dauber);
+  border-color: var(--gold);
   background: var(--dauber-wash);
 }
 
 .feed-bingo .feed-bingo {
   font-family: var(--display);
-  font-stretch: 75%;
-  font-weight: 800;
-  font-size: 1.3rem;
+  font-size: 1.4rem;
+  line-height: 1.4;
   color: var(--dauber);
 }
 
@@ -985,7 +1040,7 @@ textarea {
   border-collapse: collapse;
   background: var(--card);
   border: 2px solid var(--ink);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 .standings th,
@@ -1001,14 +1056,14 @@ textarea {
 
 .standings thead th {
   background: var(--ink);
-  color: #fff;
-  font-size: 0.85rem;
-  font-weight: 600;
+  color: var(--gold-light);
+  font-size: 0.92rem;
+  font-weight: 700;
   border-bottom: 0;
 }
 
 .standings tbody th {
-  font-weight: 700;
+  font-weight: 800;
 }
 
 .standings .is-me {
@@ -1028,8 +1083,8 @@ textarea {
   width: 100%;
   padding: 0.55rem 0.8rem;
   background: var(--card);
-  border: 1.5px solid var(--rule);
-  border-radius: 6px;
+  border: 1.5px solid var(--gold-rule);
+  border-radius: 10px;
   text-align: left;
 }
 
@@ -1038,10 +1093,9 @@ textarea {
 }
 
 .hardest-score {
-  font-family: var(--display);
-  font-stretch: 75%;
   font-weight: 800;
-  font-size: 1.6rem;
+  font-size: 1.7rem;
+  font-variant-numeric: lining-nums;
   text-align: center;
   color: var(--dauber);
 }
@@ -1070,20 +1124,23 @@ textarea {
 .toast {
   position: fixed;
   left: 50%;
-  top: calc(env(safe-area-inset-top) + 4rem);
+  top: calc(env(safe-area-inset-top) + 4.2rem);
   z-index: 30;
   width: max-content;
   max-width: calc(100vw - 2rem);
-  padding: 0.7rem 1rem;
+  padding: 0.65rem 1.1rem;
   transform: translateX(-50%);
   background: var(--ink);
-  color: #fff;
-  border-radius: 8px;
-  font-weight: 600;
+  color: var(--card);
+  border: 1.5px solid var(--gold);
+  border-radius: 12px;
+  font-weight: 700;
 }
 
 .toast-error {
   background: var(--red);
+  border-color: var(--red);
+  color: #fff;
 }
 
 @media (min-width: 40rem) {
@@ -1091,7 +1148,8 @@ textarea {
     align-items: center;
   }
   .sheet {
-    border-radius: 14px;
+    border: 2px solid var(--gold);
+    border-radius: 18px;
   }
 }
 

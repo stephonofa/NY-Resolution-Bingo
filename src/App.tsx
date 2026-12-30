@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import type { StateResponse } from '../shared/types.ts'
 import { ApiError, api, copyText, getToken, personalLink, setToken } from './api.ts'
 import { myArrangingJobs, unratedFor } from './derive.ts'
-import { GroupContext, Sheet, type GroupCtx } from './ui.tsx'
+import { GroupContext, Seal, Sheet, type GroupCtx } from './ui.tsx'
 import { CardTab } from './CardTab.tsx'
 import { FeedTab, FriendsTab, MoreTab, RanksTab } from './OtherTabs.tsx'
 
@@ -64,8 +64,9 @@ function Masthead() {
     <div className="masthead">
       <div className="masthead-letters" aria-hidden="true">
         {'BINGO'.split('').map((l, i) => (
-          <span key={l} className={i === 2 ? 'daubed' : undefined}>
+          <span key={l}>
             {l}
+            {i === 2 && <Seal seed={7} />}
           </span>
         ))}
       </div>
