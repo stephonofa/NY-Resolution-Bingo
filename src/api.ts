@@ -10,12 +10,29 @@ export function getToken(): string | null {
   }
 }
 
+const SIGNED_OUT_KEY = 'bingo.signedOut'
+
 export function setToken(token: string | null): void {
   try {
-    if (token) localStorage.setItem(TOKEN_KEY, token)
-    else localStorage.removeItem(TOKEN_KEY)
+    if (token) {
+      localStorage.setItem(TOKEN_KEY, token)
+      localStorage.removeItem(SIGNED_OUT_KEY)
+    } else {
+      localStorage.removeItem(TOKEN_KEY)
+      // Remember the choice, so a Home Screen app does not sign straight back in.
+      localStorage.setItem(SIGNED_OUT_KEY, '1')
+    }
   } catch {
     /* private browsing: the link itself still works */
+  }
+}
+
+/** True after "Sign out on this device", until someone signs in again. */
+export function signedOutOnPurpose(): boolean {
+  try {
+    return localStorage.getItem(SIGNED_OUT_KEY) === '1'
+  } catch {
+    return false
   }
 }
 

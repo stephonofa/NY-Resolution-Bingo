@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { LINES, assignArrangers, completedLines, lineName, momentum } from '../shared/logic.ts'
 import { nudgesFor, type ReminderMember } from '../worker/reminders.ts'
 import { base64url, generateVapidKeys, isPushEndpoint, vapidToken } from '../worker/push.ts'
+import { parseLink } from '../src/links.ts'
 
 // A small seeded random generator so the tests are repeatable.
 function seeded(seed: number) {
@@ -147,5 +148,26 @@ describe('push', () => {
     const ok = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, pub, decode(s), new TextEncoder().encode(`${h}.${p}`))
     expect(ok).toBe(true)
     expect(base64url(new Uint8Array([251, 255]))).toBe('-_8')
+  })
+})
+
+describe('pasted links', () => {
+  const token = 'abcdefghjkmnpqrstuvwxyz234567892'
+  it('reads a personal link, whole or in part', () => {
+    expect(parseLink(`https://bingo.example.workers.dev/#/k/${token}`)).toEqual({ kind: 'personal', token })
+    expect(parseLink(`  bingo.example/#/k/${token}\n`)).toEqual({ kind: 'personal', token })
+    expect(parseLink(`https://bingo.example/#/home/${token}`)).toEqual({ kind: 'personal', token })
+    expect(parseLink(token.toUpperCase())).toEqual({ kind: 'personal', token })
+    expect(parseLink(`My link: https://bingo.example/#/k/${token} keep it safe`)).toEqual({ kind: 'personal', token })
+  })
+  it('reads an invite link or code', () => {
+    expect(parseLink('https://bingo.example/#/join/9gjjbq7b')).toEqual({ kind: 'invite', code: '9gjjbq7b' })
+    expect(parseLink('9GJJBQ7B')).toEqual({ kind: 'invite', code: '9gjjbq7b' })
+  })
+  it('rejects anything else', () => {
+    expect(parseLink('')).toBeNull()
+    expect(parseLink('https://bingo.example/')).toBeNull()
+    expect(parseLink('hello there')).toBeNull()
+    expect(parseLink('https://bingo.example/#/k/short')).toBeNull()
   })
 })

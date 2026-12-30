@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import type { StateResponse } from '../shared/types.ts'
-import { ApiError, api, copyText, getToken, personalLink, setToken } from './api.ts'
+import { ApiError, api, copyText, getToken, personalLink, setToken, signedOutOnPurpose } from './api.ts'
+import { isInstalledApp, parseLink, setInstallStart } from './links.ts'
 import { myArrangingJobs, unratedFor } from './derive.ts'
 import { Blossom, GroupContext, Sheet, type GroupCtx } from './ui.tsx'
 import { CardTab } from './CardTab.tsx'
@@ -14,6 +15,14 @@ function readHash(): Route {
   const [first, second] = hash.split('/')
   if (first === 'k' && second) {
     setToken(second)
+    history.replaceState(null, '', location.pathname)
+    return { kind: 'home' }
+  }
+  // The address an iPhone Home Screen app starts at. It signs the app in the
+  // first time, and after that whatever this device has stored wins, so a
+  // newer personal link or a deliberate sign-out is not undone on every launch.
+  if (first === 'home' && second) {
+    if (!getToken() && !signedOutOnPurpose()) setToken(second)
     history.replaceState(null, '', location.pathname)
     return { kind: 'home' }
   }
@@ -34,10 +43,12 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
 
-  const signIn = (newToken: string) => {
+  useEffect(() => setInstallStart(token), [token])
+
+  const signIn = (newToken: string, isNew = true) => {
     setToken(newToken)
     try {
-      sessionStorage.setItem('bingo.fresh', '1')
+      if (isNew) sessionStorage.setItem('bingo.fresh', '1')
     } catch {
       /* fine */
     }
@@ -53,7 +64,7 @@ export default function App() {
   if (route.kind === 'join') {
     return <Join code={route.code} token={token} onJoined={signIn} onUseExisting={() => { history.replaceState(null, '', location.pathname); setRoute({ kind: 'home' }) }} />
   }
-  if (!token) return <Welcome onCreated={signIn} />
+  if (!token) return <Welcome onCreated={signIn} onReturning={(t) => signIn(t, false)} />
   return <GroupApp key={token} token={token} onSignOut={signOut} />
 }
 
@@ -75,7 +86,54 @@ function Masthead() {
   )
 }
 
-function Welcome({ onCreated }: { onCreated: (token: string) => void }) {
+/** For people who already have a link: paste it here instead of opening it. */
+function PasteLink({ onReturning }: { onReturning: (token: string) => void }) {
+  const [text, setText] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    setError('')
+    const link = parseLink(text)
+    if (!link) {
+      setError('That is not a personal link or an invite link. Copy the whole link and paste it here.')
+      return
+    }
+    if (link.kind === 'invite') {
+      location.hash = `#/join/${link.code}`
+      return
+    }
+    setBusy(true)
+    try {
+      await api('GET', '/state', undefined, link.token)
+      onReturning(link.token)
+    } catch (err) {
+      setError((err as Error).message)
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form className="panel form" onSubmit={submit}>
+      <h2>Already have a link?</h2>
+      <label>
+        Paste your personal link or an invite link
+        <input value={text} onChange={(e) => setText(e.target.value)} required autoCapitalize="off" autoCorrect="off" spellCheck={false} placeholder="https://…" />
+      </label>
+      {error && <p className="error" role="alert">{error}</p>}
+      <button className="btn btn-primary" disabled={busy}>
+        {busy ? 'Opening…' : 'Open my group'}
+      </button>
+      <p className="muted small">
+        Links tapped in a message open in your browser. If you added this app to your Home Screen, paste the link here to
+        use it in the app. Your personal link is under More, wherever you are already signed in.
+      </p>
+    </form>
+  )
+}
+
+function Welcome({ onCreated, onReturning }: { onCreated: (token: string) => void; onReturning: (token: string) => void }) {
   const [groupName, setGroupName] = useState('')
   const [name, setName] = useState('')
   const [error, setError] = useState('')
@@ -101,6 +159,8 @@ function Welcome({ onCreated }: { onCreated: (token: string) => void }) {
         Everyone writes 25 resolutions. A friend decides where each one goes on your card. Then you check in all year and
         see who gets a line first.
       </p>
+      {/* From a Home Screen icon, people are far more likely to be returning than starting. */}
+      {isInstalledApp() && <PasteLink onReturning={onReturning} />}
       <form className="panel form" onSubmit={submit}>
         <h2>Start a group</h2>
         <label>
@@ -116,10 +176,7 @@ function Welcome({ onCreated }: { onCreated: (token: string) => void }) {
           {busy ? 'Starting…' : 'Start the group'}
         </button>
       </form>
-      <p className="muted small">
-        Joining friends who already started? Open the invite link they sent you. Already in a group? Open your personal
-        link.
-      </p>
+      {!isInstalledApp() && <PasteLink onReturning={onReturning} />}
     </main>
   )
 }

@@ -110,6 +110,9 @@ More detail is in [docs/architecture.md](docs/architecture.md).
 ## Good to know
 
 - A personal link is the only thing standing between someone and an account. Treat it like a password.
+- On an iPhone, an app added to the Home Screen keeps its own sign-in, separate from Safari, and links tapped in a
+  message always open in Safari. If you add the app while signed in, it should open signed in. If it opens on the
+  start page instead, paste your personal link (or an invite link) into the box there.
 - Everyone in a group can read every submitted list, check-in and rating average. Individual ratings are private.
 - One site holds up to 5 groups of up to 40 people each. Both numbers are constants at the top of `worker/index.ts`.
 - A list cannot be edited once it has been handed out, and a card cannot be rearranged once it is locked in. Until

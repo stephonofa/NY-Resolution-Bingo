@@ -451,6 +451,10 @@ export function MoreTab({ token, onSignOut }: { token: string; onSignOut: () => 
       <h2 className="section-title">You</h2>
       <div className="panel">
         <p>Your personal link signs you in on any device. Do not share it; anyone who has it can post as you.</p>
+        <p className="muted small">
+          An app added to an iPhone Home Screen keeps its own sign-in. If it asks you to start a group, copy your
+          personal link here, open the app, and paste the link on its first screen.
+        </p>
         <button className="btn" onClick={() => copy(personalLink(token), 'Personal link')}>
           Copy my personal link
         </button>
