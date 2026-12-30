@@ -43,31 +43,34 @@ function seededRandom(seed: number) {
   }
 }
 
-/** The wax seal pressed onto a finished goal. Each tile's seal sits a little differently. */
-export function Seal({ seed }: { seed: number }) {
-  const { path, drips, turn } = useMemo(() => {
+/** The blossom pressed onto a finished goal, with a little fairy dust. Each one sits a bit differently. */
+export function Blossom({ seed }: { seed: number }) {
+  const { petals, dust, turn, size } = useMemo(() => {
     const rnd = seededRandom(seed)
-    const scallops = 13
-    const base = 38 + rnd() * 2.5
-    const steps = 104
-    let d = ''
-    for (let i = 0; i < steps; i++) {
-      const angle = (i / steps) * Math.PI * 2
-      const radius = base + 2.6 * Math.cos(angle * scallops)
-      d += `${i ? 'L' : 'M'}${(Math.cos(angle) * radius).toFixed(1)} ${(Math.sin(angle) * radius).toFixed(1)}`
-    }
-    const splash = Array.from({ length: 2 }, () => {
-      const angle = rnd() * Math.PI * 2
-      return { x: Math.cos(angle) * 48, y: Math.sin(angle) * 48, r: 1.4 + rnd() * 1.8 }
+    const petals = Array.from({ length: 5 }, (_, i) => {
+      const angle = (i / 5) * Math.PI * 2
+      return { x: Math.cos(angle) * 24, y: Math.sin(angle) * 24 }
     })
-    return { path: d + 'Z', drips: splash, turn: Math.round(rnd() * 360) }
+    const dust = Array.from({ length: 3 }, () => {
+      const angle = rnd() * Math.PI * 2
+      const far = 46 + rnd() * 3
+      const s = 2.4 + rnd() * 2.2
+      const k = s * 0.16
+      const x = Math.cos(angle) * far
+      const y = Math.sin(angle) * far
+      return `M${x} ${y - s}Q${x + k} ${y - k} ${x + s} ${y}Q${x + k} ${y + k} ${x} ${y + s}Q${x - k} ${y + k} ${x - s} ${y}Q${x - k} ${y - k} ${x} ${y - s}Z`
+    })
+    return { petals, dust, turn: Math.round(rnd() * 72), size: 0.96 + rnd() * 0.1 }
   }, [seed])
   return (
-    <svg className="seal" viewBox="-52 -52 104 104" aria-hidden="true" style={{ rotate: `${turn}deg` }}>
-      <path d={path} />
-      <circle className="seal-ring" r="31" />
-      {drips.map((drip, i) => (
-        <circle key={i} cx={drip.x} cy={drip.y} r={drip.r} />
+    <svg className="blossom" viewBox="-52 -52 104 104" aria-hidden="true" style={{ rotate: `${turn}deg`, scale: String(size) }}>
+      {petals.map((p, i) => (
+        <circle key={i} cx={p.x} cy={p.y} r="19" />
+      ))}
+      <circle r="18" />
+      <circle className="blossom-heart" r="5" />
+      {dust.map((d, i) => (
+        <path key={i} className="blossom-dust" d={d} />
       ))}
     </svg>
   )
@@ -114,10 +117,10 @@ export function BingoCard({ tiles, onTile, selectedId, winning, arranging, justD
               aria-label={label}
               aria-pressed={selectedId === tile.id ? true : undefined}
             >
+              {done && <Blossom seed={tile.id} />}
               <span className="tile-text">{tile.text}</span>
               {signal && <Mark signal={signal} />}
               {arranging && tile.ratingAvg !== null && <span className="tile-difficulty">{tile.ratingAvg}</span>}
-              {done && <Seal seed={tile.id} />}
             </button>
           )
         })}

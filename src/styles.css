@@ -1,28 +1,77 @@
-/* Resolution Bingo. A storybook page by moonlight: plum ink on moon-white
-   paper, gold leaf for the ornaments, and an amethyst wax seal for every
-   finished goal. Headings are hand-lettered script; everything you read at
-   length is a calligraphic book face. */
+/* Resolution Bingo. A fairy-tale scroll on a dark wooden table: walnut brown
+   underneath, parchment for anything you read, gold for the trim, moss green
+   for what you press, and pastel pink for the blossom that marks a finished
+   goal. A few petals, leaves and specks of fairy dust drift down the page. */
 
 :root {
-  --paper: #f1ecf7;
-  --card: #fffdf7;
-  --ink: #2c1a47;
-  --ink-soft: #66577f;
-  --rule: #dfd3ea;
-  --gold: #b98a2e;
-  --gold-light: #ecd595;
-  --gold-rule: #e3d4ae;
-  --dauber: #7440c9;
-  --dauber-wash: #f0e8fc;
-  --green: #178a5c;
-  --amber: #c98b0a;
-  --red: #cf3b3b;
+  --wood: #2f1e13;
+  --wood-deep: #22140b;
+  --parchment: #f6ead0;
+  --tile: #fbf3df;
+  --ink: #3a2414;
+  --ink-soft: #75593f;
+  --cream: #f5e9cf;
+  --cream-soft: #cdb999;
+  --line: #dcc9a2;
+  --grid: #b39566;
+  --edge: #8a6a3c;
+  --gold: #c9a14a;
+  --gold-light: #ecd69a;
+  --gold-deep: #9a7424;
+  --moss: #4c6a38;
+  --moss-deep: #3a5429;
+  --pink: #f3b9c7;
+  --pink-wash: #fae3e6;
+  --rose: #b24a6b;
+
+  /* How a goal is going. */
+  --green: #4f7a3a;
+  --amber: #c58a14;
+  --red: #b5432b;
+
+  /* Colours that depend on what is underneath. These are for the dark page;
+     parchment surfaces switch them further down. */
+  --text: var(--cream);
+  --text-soft: var(--cream-soft);
+  --link: var(--pink);
+  --accent-text: var(--pink);
+  --focus: var(--gold-light);
+  --error: #f6a08c;
+  --mark-green: #a9cf8a;
+  --mark-amber: #f0c761;
+  --mark-red: #f09a82;
 
   --display: 'Pacifico', 'Snell Roundhand', 'Brush Script MT', cursive;
   --body: 'Alegreya Variable', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
 
   --tabs-height: 3.9rem;
   color-scheme: light;
+}
+
+/* Parchment surfaces: dark ink, and darker accents that read on a light ground. */
+.panel,
+.notice,
+.sheet,
+.feed-item,
+.member-row,
+.goal-list button,
+.hardest button,
+.standings,
+.sticky-bar,
+.tabs,
+.card,
+.masthead-letters,
+.toast {
+  --text: var(--ink);
+  --text-soft: var(--ink-soft);
+  --link: var(--moss-deep);
+  --accent-text: var(--rose);
+  --focus: var(--moss);
+  --error: #a3321d;
+  --mark-green: var(--green);
+  --mark-amber: var(--amber);
+  --mark-red: var(--red);
+  color: var(--text);
 }
 
 * {
@@ -35,12 +84,22 @@ html {
 
 body {
   margin: 0;
-  background: var(--paper);
-  color: var(--ink);
+  background: var(--wood);
+  color: var(--text);
   font-family: var(--body);
   font-size: 1.08rem;
   line-height: 1.4;
   font-synthesis: none;
+}
+
+/* Petals, leaves and fairy dust, drifting behind everything. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: url('./art/drift.svg') center top / min(100%, 36rem) auto no-repeat;
+  pointer-events: none;
 }
 
 body.sheet-open {
@@ -75,7 +134,7 @@ button {
 }
 
 :focus-visible {
-  outline: 3px solid var(--dauber);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -84,7 +143,7 @@ strong {
 }
 
 .muted {
-  color: var(--ink-soft);
+  color: var(--text-soft);
 }
 
 .small {
@@ -92,7 +151,7 @@ strong {
 }
 
 .error {
-  color: var(--red);
+  color: var(--error);
   font-weight: 700;
 }
 
@@ -118,7 +177,6 @@ strong {
   text-align: center;
 }
 
-/* The night sky: plum, with a few gold stars. */
 .topbar {
   position: sticky;
   top: 0;
@@ -129,12 +187,9 @@ strong {
   gap: 1rem;
   padding: 0.4rem 1rem 0.5rem;
   padding-top: calc(0.4rem + env(safe-area-inset-top));
-  background-color: var(--ink);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='56'%3E%3Cg fill='%23ecd595'%3E%3Cpath opacity='.55' d='M150 6q.7 4.3 5 5-4.3.7-5 5-.7-4.3-5-5 4.300-.7 5-5z'/%3E%3Cpath opacity='.4' d='M196 30q.5 3 3.500 3.500-3 .5-3.500 3.500-.5-3-3.500-3.500 3-.5 3.500-3.500z'/%3E%3Cpath opacity='.3' d='M112 34q.4 2.400 2.800 2.800-2.400.4-2.800 2.800-.4-2.400-2.800-2.800 2.400-.4 2.800-2.800z'/%3E%3Ccircle opacity='.45' cx='172' cy='44' r='1'/%3E%3Ccircle opacity='.35' cx='128' cy='12' r='.9'/%3E%3Ccircle opacity='.3' cx='208' cy='10' r='.8'/%3E%3C/g%3E%3C/svg%3E");
-  background-position: right top;
-  background-repeat: no-repeat;
+  background: var(--wood-deep) url('./art/dust.svg') right top no-repeat;
   border-bottom: 1.5px solid var(--gold);
-  color: var(--card);
+  color: var(--cream);
 }
 
 .topbar-group {
@@ -193,8 +248,8 @@ strong {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   padding-bottom: env(safe-area-inset-bottom);
-  background: var(--card);
-  border-top: 1.5px solid var(--gold);
+  background: var(--parchment);
+  border-top: 2px solid var(--gold);
 }
 
 .tab {
@@ -216,11 +271,11 @@ strong {
   font-weight: 800;
 }
 
-/* A small gold star marks where you are. */
+/* A gold sparkle marks where you are. */
 .tab-current::before {
   content: '';
   position: absolute;
-  top: -0.5rem;
+  top: -0.55rem;
   left: 50%;
   width: 1rem;
   height: 1rem;
@@ -236,8 +291,8 @@ strong {
   width: 0.6rem;
   height: 0.6rem;
   border-radius: 50%;
-  background: var(--dauber);
-  border: 2px solid var(--card);
+  background: var(--rose);
+  border: 2px solid var(--parchment);
 }
 
 .section-title {
@@ -247,15 +302,13 @@ strong {
   line-height: 1.35;
 }
 
-/* A gold flourish under each heading: a star and a trailing line. */
+/* A little vine under each heading: gold stem, two leaves, a pink bud. */
 .section-title::after {
   content: '';
   display: block;
-  width: 5.5rem;
-  height: 0.7rem;
-  margin-top: 0;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 88 11'%3E%3Cpath fill='%23b98a2e' d='M6 0q.8 4.700 6 5.500-5.200.8-6 5.500-.8-4.700-6-5.500 5.200-.8 6-5.500z'/%3E%3Cpath stroke='%23b98a2e' stroke-width='1.300' stroke-linecap='round' d='M17 5.500h58'/%3E%3Ccircle fill='%23b98a2e' cx='82' cy='5.500' r='1.600'/%3E%3C/svg%3E")
-    left center / contain no-repeat;
+  width: 6rem;
+  height: 0.95rem;
+  background: url('./art/vine.svg') left center / contain no-repeat;
 }
 
 section > .section-title:not(:first-child) {
@@ -269,30 +322,7 @@ section > .section-title:not(:first-child) {
   padding-bottom: 3rem;
 }
 
-.masthead-letters {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 3px;
-  padding: 7px;
-  background: var(--ink);
-  border-radius: 12px;
-  box-shadow: inset 0 0 0 2.5px var(--ink), inset 0 0 0 4px var(--gold);
-}
-
-.masthead-letters span {
-  position: relative;
-  display: grid;
-  place-items: center;
-  aspect-ratio: 1;
-  background: var(--card);
-  border-radius: 4px;
-  font-weight: 800;
-  font-size: clamp(2.4rem, 14vw, 4.6rem);
-  line-height: 1;
-}
-
 .masthead h1 {
-  margin-top: 1.1rem;
   font-family: var(--display);
   font-weight: 400;
   font-size: clamp(2.5rem, 12.5vw, 3.9rem);
@@ -309,8 +339,8 @@ section > .section-title:not(:first-child) {
 .panel,
 .notice {
   padding: 1rem;
-  background: var(--card);
-  border: 1.5px solid var(--gold-rule);
+  background: var(--parchment);
+  border: 1.5px solid var(--gold);
   border-radius: 12px;
 }
 
@@ -332,8 +362,7 @@ section > .section-title:not(:first-child) {
 }
 
 .notice-todo {
-  border-color: var(--dauber);
-  border-left-width: 6px;
+  border-left: 7px solid var(--pink);
 }
 
 .form label,
@@ -347,9 +376,10 @@ select,
 textarea {
   width: 100%;
   padding: 0.55rem 0.7rem;
-  background: var(--card);
-  border: 1.5px solid var(--ink-soft);
+  background: var(--tile);
+  border: 1.5px solid var(--edge);
   border-radius: 8px;
+  color: var(--ink);
 }
 
 .form label input {
@@ -362,8 +392,7 @@ textarea {
 }
 
 ::placeholder {
-  color: #9a8eae;
-  font-style: normal;
+  color: #a08c6e;
 }
 
 .btn {
@@ -372,8 +401,8 @@ textarea {
   justify-content: center;
   min-height: 2.75rem;
   padding: 0.5rem 1.1rem;
-  background: var(--card);
-  border: 1.5px solid var(--ink);
+  background: var(--tile);
+  border: 1.5px solid var(--edge);
   border-radius: 10px;
   font-weight: 750;
   text-align: center;
@@ -382,20 +411,21 @@ textarea {
 }
 
 .btn:disabled {
-  opacity: 0.45;
+  opacity: 0.5;
   cursor: default;
 }
 
 .btn-primary {
-  background: var(--ink);
-  color: var(--card);
+  background: var(--moss);
+  border-color: var(--gold);
+  color: var(--tile);
 }
 
 .btn-stamp {
   width: 100%;
-  background: var(--dauber);
-  border-color: var(--dauber);
-  color: #fff;
+  background: var(--pink);
+  border-color: var(--rose);
+  color: var(--ink);
 }
 
 .btn-small {
@@ -408,7 +438,7 @@ textarea {
   padding: 0;
   background: none;
   border: 0;
-  color: var(--dauber);
+  color: var(--link);
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 0.15em;
@@ -441,7 +471,7 @@ textarea {
 
 .link-box {
   font-size: 0.9rem;
-  background: var(--paper);
+  background: #efe0bf;
 }
 
 .filters {
@@ -453,38 +483,80 @@ textarea {
 .chip {
   display: inline-block;
   padding: 0.05rem 0.6rem;
-  border: 1.5px solid var(--gold);
+  border: 1.5px solid var(--moss);
   border-radius: 99px;
-  background: #fbf3dc;
+  background: #e3ebd2;
   font-size: 0.88rem;
   font-weight: 700;
 }
 
 /* ---------------------------------------------------------------- the bingo card */
 
-/* A plum frame with a line of gold leaf set into it. */
-.card {
-  padding: 7px;
-  background: var(--ink);
-  border-radius: 12px;
-  box-shadow: inset 0 0 0 2.5px var(--ink), inset 0 0 0 4px var(--gold);
+/* The card is a scroll: a sheet of parchment, a little darker where it curls
+   at the sides, held between two rolled ends with gold caps. */
+.card,
+.masthead-letters {
+  position: relative;
+  padding: 0.55rem 0.5rem 0.65rem;
+  background: linear-gradient(90deg, #dcc594 0, #f3e4c2 5%, var(--parchment) 14%, var(--parchment) 86%, #f3e4c2 95%, #d8c08c 100%);
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.4);
+}
+
+.page .card,
+.page .masthead-letters {
+  margin: 1.5rem 0.5rem 1.6rem;
+}
+
+.card::before,
+.card::after,
+.masthead-letters::before,
+.masthead-letters::after {
+  content: '';
+  position: absolute;
+  left: -0.6rem;
+  right: -0.6rem;
+  height: 1.15rem;
+  border-radius: 0.6rem;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0) 38%, rgb(58 36 20 / 0.42)),
+    linear-gradient(90deg, var(--gold) 0 0.85rem, #e9d6a8 0.85rem calc(100% - 0.85rem), var(--gold) calc(100% - 0.85rem));
+  box-shadow: 0 2px 5px rgb(0 0 0 / 0.4);
+}
+
+.card::before,
+.masthead-letters::before {
+  top: -0.8rem;
+}
+
+.card::after,
+.masthead-letters::after {
+  bottom: -0.8rem;
 }
 
 .card-head {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  padding-bottom: 2px;
-  color: var(--gold-light);
+  padding: 0.1rem 0 0.15rem;
+  color: var(--ink);
   font-weight: 800;
-  font-size: clamp(1.5rem, 7.6vw, 2.3rem);
+  font-size: clamp(1.5rem, 7.4vw, 2.2rem);
   line-height: 1.3;
   text-align: center;
 }
 
-.card-grid {
+/* Ruled by hand: thin brown lines between the squares. */
+.card-grid,
+.masthead-letters {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  gap: 3px;
+  gap: 1.5px;
+}
+
+.card-grid {
+  background: var(--grid);
+  border: 1.5px solid var(--edge);
+  outline: 1.5px solid var(--gold);
+  outline-offset: 2px;
 }
 
 .tile {
@@ -495,10 +567,11 @@ textarea {
   min-width: 0;
   padding: 3px;
   overflow: hidden;
-  background: var(--card);
+  background: var(--tile);
   border: 0;
-  border-radius: 3px;
-  font-size: clamp(0.64rem, 2.95vw, 0.86rem);
+  border-radius: 0;
+  color: var(--ink);
+  font-size: clamp(0.62rem, 2.85vw, 0.86rem);
   font-weight: 650;
   line-height: 1.08;
   text-align: center;
@@ -519,26 +592,26 @@ textarea {
 }
 
 .tile-green {
-  background: color-mix(in srgb, var(--green) calc(var(--strength, 0.5) * 30%), var(--card));
+  background: color-mix(in srgb, var(--green) calc(var(--strength, 0.5) * 34%), var(--tile));
 }
 .tile-yellow {
-  background: color-mix(in srgb, var(--amber) calc(var(--strength, 0.5) * 36%), var(--card));
+  background: color-mix(in srgb, var(--amber) calc(var(--strength, 0.5) * 42%), var(--tile));
 }
 .tile-red {
-  background: color-mix(in srgb, var(--red) calc(var(--strength, 0.5) * 30%), var(--card));
+  background: color-mix(in srgb, var(--red) calc(var(--strength, 0.5) * 36%), var(--tile));
 }
 
 /* A finished line is gilded. */
 .tile-winning {
-  background: var(--dauber-wash);
-  box-shadow: inset 0 0 0 2px var(--gold);
+  background: #f8e9b8;
+  box-shadow: inset 0 0 0 2.5px var(--gold);
 }
 
 .tile-selected {
   z-index: 1;
-  outline: 4px solid var(--dauber);
+  outline: 4px solid var(--moss);
   outline-offset: -1px;
-  background: var(--dauber-wash);
+  background: var(--pink-wash);
 }
 
 .tile:focus-visible {
@@ -559,7 +632,7 @@ textarea {
   font-size: 0.7rem;
   font-weight: 800;
   font-variant-numeric: lining-nums;
-  color: var(--dauber);
+  color: var(--rose);
 }
 
 .mark {
@@ -571,35 +644,40 @@ textarea {
   vertical-align: 0.02em;
 }
 .mark-green {
-  fill: var(--green);
+  fill: var(--mark-green);
 }
 .mark-yellow {
-  fill: var(--amber);
+  fill: var(--mark-amber);
 }
 .mark-red {
-  fill: var(--red);
+  fill: var(--mark-red);
 }
 
-/* The wax seal on a finished goal. */
-.seal {
+/* The blossom pressed onto a finished goal. */
+.blossom {
   position: absolute;
-  inset: 3%;
-  width: 94%;
-  height: 94%;
-  fill: var(--dauber);
-  opacity: 0.58;
-  mix-blend-mode: multiply;
+  inset: 2%;
+  width: 96%;
+  height: 96%;
+  fill: #f6b4c6;
   pointer-events: none;
 }
 
-.seal-ring {
-  fill: none;
-  stroke: #fff;
-  stroke-opacity: 0.6;
-  stroke-width: 1.6;
+/* Words sit on top of the blossom, so they stay easy to read. */
+.tile-text,
+.masthead-letters b {
+  position: relative;
 }
 
-.tile-stamping .seal {
+.blossom-heart {
+  fill: #f1d48c;
+}
+
+.blossom-dust {
+  fill: var(--gold);
+}
+
+.tile-stamping .blossom {
   animation: stamp 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both;
 }
 
@@ -610,6 +688,19 @@ textarea {
   }
 }
 
+/* The five letters on the welcome page are a small scroll of their own. */
+.masthead-letters span {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  background: var(--tile);
+  outline: 1.5px solid var(--grid);
+  font-weight: 800;
+  font-size: clamp(2.3rem, 13vw, 4.4rem);
+  line-height: 1;
+}
+
 .card-summary {
   display: flex;
   align-items: baseline;
@@ -618,7 +709,7 @@ textarea {
 }
 
 .bingo-word {
-  color: var(--dauber);
+  color: var(--accent-text);
 }
 
 .legend {
@@ -626,7 +717,7 @@ textarea {
   flex-wrap: wrap;
   gap: 0.25rem 1rem;
   font-size: 0.92rem;
-  color: var(--ink-soft);
+  color: var(--text-soft);
 }
 
 .legend-blot {
@@ -635,9 +726,7 @@ textarea {
   height: 0.8em;
   margin-right: 0.15em;
   border-radius: 50%;
-  background: var(--dauber);
-  box-shadow: inset 0 0 0 1.5px var(--dauber), inset 0 0 0 2.5px rgb(255 255 255 / 0.6);
-  opacity: 0.75;
+  background: radial-gradient(circle, #e6bf5c 0 24%, #f6b4c6 28%);
   vertical-align: -0.05em;
 }
 
@@ -671,7 +760,7 @@ textarea {
   width: auto;
   padding: 0.2rem 0.5rem;
   font-size: 0.9rem;
-  border-color: var(--rule);
+  background: var(--parchment);
 }
 
 .sticky-bar {
@@ -682,10 +771,10 @@ textarea {
   justify-content: space-between;
   gap: 1rem;
   padding: 0.6rem 0.6rem 0.6rem 1rem;
-  background: var(--card);
-  border: 1.5px solid var(--gold);
+  background: var(--parchment);
+  border: 2px solid var(--gold);
   border-radius: 14px;
-  box-shadow: 0 6px 18px rgb(44 26 71 / 0.16);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.45);
 }
 
 .plain-list {
@@ -724,7 +813,7 @@ textarea {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  background: rgb(44 26 71 / 0.55);
+  background: rgb(20 12 6 / 0.65);
 }
 
 .sheet {
@@ -734,8 +823,8 @@ textarea {
   max-height: 90dvh;
   overflow-y: auto;
   padding: 1.25rem 1rem calc(1.5rem + env(safe-area-inset-bottom));
-  background: var(--card);
-  border-top: 2px solid var(--gold);
+  background: var(--parchment);
+  border-top: 2.5px solid var(--gold);
   border-radius: 18px 18px 0 0;
   animation: rise 0.2s ease-out;
 }
@@ -760,14 +849,15 @@ textarea {
   width: 2.5rem;
   height: 2.5rem;
   margin: 0;
-  background: var(--paper);
+  background: #ead9b4;
   border: 0;
   border-radius: 50%;
+  color: var(--ink);
 }
 
 .sheet-owner {
   font-weight: 700;
-  color: var(--ink-soft);
+  color: var(--text-soft);
   padding-right: 3rem;
 }
 
@@ -800,7 +890,7 @@ textarea {
 
 .done-line {
   font-weight: 800;
-  color: var(--dauber);
+  color: var(--accent-text);
 }
 
 .checkin > * + * {
@@ -810,7 +900,7 @@ textarea {
 .segmented {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  border: 1.5px solid var(--ink);
+  border: 1.5px solid var(--edge);
   border-radius: 10px;
   overflow: hidden;
 }
@@ -818,14 +908,15 @@ textarea {
 .seg {
   min-height: 2.75rem;
   padding: 0.4rem 0.2rem;
-  background: var(--card);
+  background: var(--tile);
   border: 0;
+  color: var(--ink);
   font-weight: 650;
   font-size: 1rem;
 }
 
 .seg + .seg {
-  border-left: 1.5px solid var(--ink);
+  border-left: 1.5px solid var(--edge);
 }
 
 .seg-on {
@@ -833,13 +924,13 @@ textarea {
   font-weight: 800;
 }
 .seg-on.seg-green {
-  background: color-mix(in srgb, var(--green) 16%, var(--card));
+  background: color-mix(in srgb, var(--green) 24%, var(--tile));
 }
 .seg-on.seg-yellow {
-  background: color-mix(in srgb, var(--amber) 22%, var(--card));
+  background: color-mix(in srgb, var(--amber) 28%, var(--tile));
 }
 .seg-on.seg-red {
-  background: color-mix(in srgb, var(--red) 16%, var(--card));
+  background: color-mix(in srgb, var(--red) 22%, var(--tile));
 }
 
 .seg:focus-visible {
@@ -864,16 +955,17 @@ textarea {
 .rate {
   min-height: 2.6rem;
   padding: 0;
-  background: var(--card);
-  border: 1.5px solid var(--ink-soft);
+  background: var(--tile);
+  border: 1.5px solid var(--edge);
   border-radius: 8px;
+  color: var(--ink);
   font-weight: 800;
 }
 
 .rate-on {
-  background: var(--dauber);
-  border-color: var(--dauber);
-  color: #fff;
+  background: var(--moss);
+  border-color: var(--moss-deep);
+  color: var(--tile);
 }
 
 .history h3 {
@@ -887,7 +979,7 @@ textarea {
 
 .history li {
   padding: 0.6rem 0;
-  border-top: 1.5px solid var(--rule);
+  border-top: 1.5px solid var(--line);
 }
 
 /* ---------------------------------------------------------------- friends, feed, ranks */
@@ -904,8 +996,8 @@ textarea {
   gap: 0.85rem;
   width: 100%;
   padding: 0.7rem 0.8rem;
-  background: var(--card);
-  border: 1.5px solid var(--gold-rule);
+  background: var(--parchment);
+  border: 1.5px solid var(--gold);
   border-radius: 12px;
   text-align: left;
 }
@@ -922,32 +1014,31 @@ textarea {
 .mini {
   display: grid;
   grid-template-columns: repeat(5, 0.5rem);
-  gap: 2px;
-  padding: 3px;
-  background: var(--ink);
-  border-radius: 4px;
-  box-shadow: 0 0 0 1px var(--gold);
+  gap: 1.5px;
+  padding: 1.5px;
+  background: var(--grid);
+  box-shadow: 0 0 0 1.5px var(--edge);
 }
 
 .mini i {
   width: 0.5rem;
   height: 0.5rem;
-  background: var(--card);
+  background: var(--tile);
 }
 .mini .mini-empty {
-  background: #55426f;
+  background: #d9c59c;
 }
 .mini .mini-done {
-  background: #b08fea;
+  background: #f3a7bb;
 }
 .mini .mini-green {
-  background: #84c8a8;
+  background: #a3c288;
 }
 .mini .mini-yellow {
-  background: #e7c46d;
+  background: #e7c46a;
 }
 .mini .mini-red {
-  background: #e79090;
+  background: #dc8b74;
 }
 
 .goal-list {
@@ -961,8 +1052,8 @@ textarea {
   gap: 1rem;
   width: 100%;
   padding: 0.6rem 0.8rem;
-  background: var(--card);
-  border: 1.5px solid var(--gold-rule);
+  background: var(--parchment);
+  border: 1.5px solid var(--gold);
   border-radius: 10px;
   text-align: left;
 }
@@ -970,7 +1061,7 @@ textarea {
 .goal-list button .small {
   flex: none;
   font-weight: 800;
-  color: var(--dauber);
+  color: var(--link);
 }
 
 .rate-goal {
@@ -986,8 +1077,8 @@ textarea {
 
 .feed-item {
   padding: 0.8rem;
-  background: var(--card);
-  border: 1.5px solid var(--gold-rule);
+  background: var(--parchment);
+  border: 1.5px solid var(--gold);
   border-radius: 12px;
 }
 
@@ -1017,36 +1108,35 @@ textarea {
   padding: 0.2rem 0 0.2rem 0.6rem;
   background: none;
   border: 0;
-  border-left: 3px solid var(--gold-rule);
-  color: var(--ink-soft);
+  border-left: 3px solid var(--gold);
+  color: var(--text-soft);
   font-size: 0.96rem;
   text-align: left;
 }
 
 .feed-bingo {
-  border-color: var(--gold);
-  background: var(--dauber-wash);
+  background: var(--pink-wash);
 }
 
 .feed-bingo .feed-bingo {
   font-family: var(--display);
   font-size: 1.4rem;
   line-height: 1.4;
-  color: var(--dauber);
+  color: var(--rose);
 }
 
 .standings {
   width: 100%;
   border-collapse: collapse;
-  background: var(--card);
-  border: 2px solid var(--ink);
+  background: var(--parchment);
+  border: 2px solid var(--gold);
   font-variant-numeric: lining-nums tabular-nums;
 }
 
 .standings th,
 .standings td {
   padding: 0.6rem 0.7rem;
-  border-bottom: 1.5px solid var(--rule);
+  border-bottom: 1.5px solid var(--line);
   text-align: right;
 }
 
@@ -1055,11 +1145,11 @@ textarea {
 }
 
 .standings thead th {
-  background: var(--ink);
+  background: var(--wood-deep);
   color: var(--gold-light);
   font-size: 0.92rem;
   font-weight: 700;
-  border-bottom: 0;
+  border-bottom: 1.5px solid var(--gold);
 }
 
 .standings tbody th {
@@ -1067,7 +1157,7 @@ textarea {
 }
 
 .standings .is-me {
-  background: var(--dauber-wash);
+  background: var(--pink-wash);
 }
 
 .hardest {
@@ -1082,8 +1172,8 @@ textarea {
   gap: 0.75rem;
   width: 100%;
   padding: 0.55rem 0.8rem;
-  background: var(--card);
-  border: 1.5px solid var(--gold-rule);
+  background: var(--parchment);
+  border: 1.5px solid var(--gold);
   border-radius: 10px;
   text-align: left;
 }
@@ -1097,7 +1187,7 @@ textarea {
   font-size: 1.7rem;
   font-variant-numeric: lining-nums;
   text-align: center;
-  color: var(--dauber);
+  color: var(--moss);
 }
 
 .admin-list li {
@@ -1107,7 +1197,7 @@ textarea {
   justify-content: space-between;
   gap: 0.5rem;
   padding: 0.55rem 0;
-  border-top: 1.5px solid var(--rule);
+  border-top: 1.5px solid var(--line);
 }
 
 .admin-list li:first-child {
@@ -1130,11 +1220,11 @@ textarea {
   max-width: calc(100vw - 2rem);
   padding: 0.65rem 1.1rem;
   transform: translateX(-50%);
-  background: var(--ink);
-  color: var(--card);
-  border: 1.5px solid var(--gold);
+  background: var(--parchment);
+  border: 2px solid var(--gold);
   border-radius: 12px;
-  font-weight: 700;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.5);
+  font-weight: 800;
 }
 
 .toast-error {
@@ -1148,7 +1238,7 @@ textarea {
     align-items: center;
   }
   .sheet {
-    border: 2px solid var(--gold);
+    border: 2.5px solid var(--gold);
     border-radius: 18px;
   }
 }
