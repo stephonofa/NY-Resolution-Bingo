@@ -76,22 +76,30 @@ interface Draft {
   tagId: number | null
 }
 
+// What you are typing, kept outside the screen itself so it is still there
+// after a visit to another section. Cleared once the server and the rest of
+// the app both have it.
+const draftCache = new Map<number, Draft[]>()
+
 function ListEditor() {
   const { state, run, refresh, toast } = useGroup()
+  const myId = state.me.id
   const [items, setItems] = useState<Draft[]>(() => {
+    const cached = draftCache.get(myId)
+    if (cached) return cached
     const rows: Draft[] = Array.from({ length: CARD_SIZE }, () => ({ text: '', tagId: null }))
-    for (const r of listOf(state, state.me.id)) if (r.listPos < CARD_SIZE) rows[r.listPos] = { text: r.text, tagId: r.tagId }
+    for (const r of listOf(state, myId)) if (r.listPos < CARD_SIZE) rows[r.listPos] = { text: r.text, tagId: r.tagId }
     return rows
   })
   const [saveState, setSaveState] = useState<'saved' | 'saving' | 'unsaved' | 'failed'>('saved')
   const [newTag, setNewTag] = useState('')
   const latest = useRef(items)
   const timer = useRef<number | undefined>(undefined)
-  const dirty = useRef(false)
-  latest.current = items
+  const dirty = useRef(draftCache.has(myId))
 
   const save = useCallback(async () => {
     window.clearTimeout(timer.current)
+    timer.current = undefined
     const sent = latest.current
     setSaveState('saving')
     try {
@@ -101,31 +109,40 @@ function ListEditor() {
         dirty.current = false
         setSaveState('saved')
       }
+      // Bring the rest of the app up to date, then let go of the local copy.
+      await refresh()
+      if (draftCache.get(myId) === sent) draftCache.delete(myId)
       return true
     } catch (err) {
       setSaveState('failed')
       toast((err as Error).message, 'error')
       return false
     }
-  }, [toast])
+  }, [toast, refresh, myId])
 
   const change = (index: number, patch: Partial<Draft>) => {
-    setItems((rows) => rows.map((row, i) => (i === index ? { ...row, ...patch } : row)))
+    const next = latest.current.map((row, i) => (i === index ? { ...row, ...patch } : row))
+    latest.current = next
+    draftCache.set(myId, next)
+    setItems(next)
     dirty.current = true
     setSaveState('unsaved')
     window.clearTimeout(timer.current)
     timer.current = window.setTimeout(save, 1200)
   }
 
-  // Save what is typed if the page is left mid-thought.
   useEffect(() => {
+    // Came back to this screen with text that never reached the server: send it now.
+    if (dirty.current) save()
+    // Leaving the page or switching to another section mid-thought: save first.
     const flush = () => {
       if (document.visibilityState === 'hidden' && dirty.current) save()
     }
     document.addEventListener('visibilitychange', flush)
     return () => {
       document.removeEventListener('visibilitychange', flush)
-      window.clearTimeout(timer.current)
+      if (dirty.current) save()
+      else window.clearTimeout(timer.current)
     }
   }, [save])
 
@@ -133,6 +150,7 @@ function ListEditor() {
   const submit = async () => {
     if (!window.confirm('Submit your 25? You can still reopen the list until it is handed to a friend.')) return
     if (dirty.current && !(await save())) return
+    draftCache.delete(myId)
     await run(() => api('POST', '/me/list/submit'), 'List submitted')
   }
   const addTag = async () => {
