@@ -189,6 +189,10 @@ function Join(props: { code: string; token: string | null; onJoined: (token: str
               {busy ? 'Joining…' : 'Join the group'}
             </button>
           </form>
+          <p className="muted small">
+            Already in this group? Do not join again here. Open your personal link in this browser instead; you can copy
+            it under More wherever you are signed in.
+          </p>
           {props.token && (
             <p className="muted small">
               This device is already signed in to another group. Joining switches this device to the new one; your old

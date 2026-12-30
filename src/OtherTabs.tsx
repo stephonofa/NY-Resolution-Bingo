@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { lineName } from '../shared/logic.ts'
 import type { FeedItem, MemberInfo, ResolutionInfo } from '../shared/types.ts'
 import { api, copyText, disablePush, enablePush, inviteLink, personalLink, pushEnabled } from './api.ts'
@@ -183,7 +183,7 @@ function RateQueue({ onClose }: { onClose: () => void }) {
 // ------------------------------------------------------------ feed
 
 export function FeedTab() {
-  const { state, toast } = useGroup()
+  const { state, refresh, toast } = useGroup()
   const [items, setItems] = useState<FeedItem[] | null>(null)
   const [more, setMore] = useState(false)
   const [who, setWho] = useState<number | ''>('')
@@ -206,6 +206,16 @@ export function FeedTab() {
   useEffect(() => {
     load()
   }, [load, state.now])
+
+  // The feed can be newer than the rest of the page: a friend may have joined
+  // since it loaded. Reload the group once per unknown person to get their name.
+  const askedFor = useRef(new Set<number>())
+  useEffect(() => {
+    const unknown = (items ?? []).filter((i) => !memberById(state, i.authorId) && !askedFor.current.has(i.authorId))
+    if (unknown.length === 0) return
+    unknown.forEach((i) => askedFor.current.add(i.authorId))
+    refresh()
+  }, [items, state, refresh])
 
   const resolutions = useMemo(() => new Map(state.resolutions.map((r) => [r.id, r])), [state.resolutions])
   const shown = (items ?? []).filter((item) => {
@@ -275,7 +285,7 @@ export function FeedTab() {
               )}
               {item.kind === 'bingo' && <p className="feed-bingo">Bingo! Finished {lineName(item.line ?? 0)}.</p>}
               {item.kind === 'card' && <p>Locked in {memberById(state, item.subjectId)?.name ?? 'a friend'}'s card. It is live.</p>}
-              {item.kind === 'joined' && <p>Joined the group.</p>}
+              {item.kind === 'joined' && <p>{memberById(state, item.authorId)?.isAdmin ? 'Started the group.' : 'Joined the group.'}</p>}
               {item.kind === 'submitted' && <p>Submitted their 25.</p>}
             </li>
           )
