@@ -20,7 +20,16 @@ card, and then you check in on your goals all year.
    group feed.
 8. **Late joiners** write their 25 and the creator hands out lists again. Only the new lists are assigned.
 
-There is also a standings table (bingos, goals done, points weighted by difficulty) and a "hardest goals" list.
+There is also a standings table (bingos, then goals done, with difficulty points only as a tiebreaker) and a "hardest
+goals remaining" list, which drops goals as they are finished.
+
+Each goal can be marked **one-off** ("run a marathon") or **ongoing** ("stretch four times a week"). Cards and the
+hardest goals list can be filtered by kind. The group's creator can set the kind and tag of any submitted goal under
+More, "Label goals", without anyone having to resubmit.
+
+Ongoing goals can only be stamped as done from a date the creator picks under More, so nobody finishes "stretch four
+times a week" in January. It starts as December 31 of the group's year and can be changed at any time. One-off goals
+and goals without a label can be stamped whenever they are finished.
 
 ## Reminders
 

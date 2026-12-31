@@ -45,6 +45,12 @@ export function statsOf(state: StateResponse, ownerId: number): Stats {
   return stats
 }
 
+/** Every goal on a submitted list, mine included. Drafts are left out. */
+export function submittedGoals(state: StateResponse): ResolutionInfo[] {
+  const submitted = new Set(state.members.filter((m) => m.submitted).map((m) => m.id))
+  return state.resolutions.filter((r) => submitted.has(r.ownerId))
+}
+
 /** Cards that are waiting for me to arrange them. */
 export function myArrangingJobs(state: StateResponse): MemberInfo[] {
   return state.members.filter((m) => m.arrangerId === state.me.id && !m.cardLocked)

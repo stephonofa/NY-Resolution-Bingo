@@ -3,13 +3,19 @@ import type { Context } from 'hono'
 import type { D1Database, D1PreparedStatement, ExecutionContext, Fetcher, ScheduledController } from '@cloudflare/workers-types'
 import {
   CARD_SIZE,
+  GOAL_KINDS,
   LINES,
   MAX_RESOLUTION_LENGTH,
   MAX_UPDATE_LENGTH,
   STATUSES,
   assignArrangers,
   completedLines,
+  dateIn,
+  defaultOngoingDate,
+  isCalendarDate,
+  longDate,
   momentum,
+  type GoalKind,
   type Status,
 } from '../shared/logic.ts'
 import type { FeedItem, StateResponse } from '../shared/types.ts'
@@ -98,6 +104,9 @@ function idParam(c: Ctx, name: string): number {
   return n
 }
 
+/** Today's date where the visitor is, going by the time zone Cloudflare gives for their connection. */
+const todayFor = (c: Ctx) => dateIn((c.req.raw as { cf?: { timezone?: string } }).cf?.timezone, new Date())
+
 const requireAdmin = (me: Me) => {
   if (!me.is_admin) fail(403, 'Only the person who set up the group can do that.')
 }
@@ -113,6 +122,7 @@ async function memberInGroup(db: D1Database, me: Me, memberId: number) {
 interface ResolutionRow {
   id: number
   owner_id: number
+  kind: GoalKind | null
   tile_pos: number | null
   completed_at: string | null
   rating_sum: number
@@ -122,7 +132,7 @@ interface ResolutionRow {
 async function resolutionInGroup(db: D1Database, me: Me, id: number): Promise<ResolutionRow> {
   const row = await db
     .prepare(
-      `SELECT id, owner_id, tile_pos, completed_at, rating_sum, rating_count FROM resolutions WHERE id = ? AND group_id = ?`,
+      `SELECT id, owner_id, kind, tile_pos, completed_at, rating_sum, rating_count FROM resolutions WHERE id = ? AND group_id = ?`,
     )
     .bind(id, me.group_id)
     .first<ResolutionRow>()
@@ -290,7 +300,7 @@ app.get('/state', async (c) => {
   const db = c.env.DB
   const me = c.get('me')
   const [group, members, tags, resolutions, ratings] = await db.batch<Record<string, unknown>>([
-    db.prepare(`SELECT id, name, year, join_code, webhook_url FROM groups WHERE id = ?`).bind(me.group_id),
+    db.prepare(`SELECT id, name, year, join_code, webhook_url, ongoing_from FROM groups WHERE id = ?`).bind(me.group_id),
     db
       .prepare(
         `SELECT m.id, m.name, m.is_admin, m.submitted_at, m.arranger_id, m.card_locked_at,
@@ -302,7 +312,7 @@ app.get('/state', async (c) => {
     // My own list (drafts included) plus every list that has been submitted.
     db
       .prepare(
-        `SELECT r.id, r.owner_id, r.list_pos, r.text, r.tag_id, r.tile_pos, r.completed_at, r.rating_sum,
+        `SELECT r.id, r.owner_id, r.list_pos, r.text, r.tag_id, r.kind, r.tile_pos, r.completed_at, r.rating_sum,
                 r.rating_count, r.signal, r.strength, r.update_count, r.last_update_at
          FROM resolutions r JOIN members m ON m.id = r.owner_id
          WHERE r.group_id = ? AND (r.owner_id = ? OR m.submitted_at IS NOT NULL)
@@ -317,13 +327,23 @@ app.get('/state', async (c) => {
     c.executionCtx.waitUntil(db.prepare(`UPDATE members SET last_seen_at = ? WHERE id = ?`).bind(nowIso(), me.id).run())
   }
 
-  const g = group.results[0] as { id: number; name: string; year: number; join_code: string; webhook_url: string | null }
+  const g = group.results[0] as {
+    id: number
+    name: string
+    year: number
+    join_code: string
+    webhook_url: string | null
+    ongoing_from: string | null
+  }
+  const ongoingFrom = g.ongoing_from ?? defaultOngoingDate(g.year)
   const response: StateResponse = {
     group: {
       id: g.id,
       name: g.name,
       year: g.year,
       joinCode: g.join_code,
+      ongoingFrom,
+      ongoingOpen: todayFor(c) >= ongoingFrom,
       ...(me.is_admin ? { webhookUrl: g.webhook_url } : {}),
     },
     me: { id: me.id, name: me.name, isAdmin: !!me.is_admin },
@@ -343,6 +363,7 @@ app.get('/state', async (c) => {
       listPos: r.list_pos,
       text: r.text,
       tagId: r.tag_id,
+      kind: r.kind,
       tilePos: r.tile_pos,
       completedAt: r.completed_at,
       ratingAvg: r.rating_count ? Math.round((r.rating_sum / r.rating_count) * 10) / 10 : null,
@@ -387,10 +408,11 @@ app.put('/me/list', async (c) => {
     if (!raw) return // blank rows are simply not stored
     if (raw.length > MAX_RESOLUTION_LENGTH) fail(400, `Resolution ${i + 1} is longer than ${MAX_RESOLUTION_LENGTH} characters.`)
     const tagId = tagIds.has(item.tagId) ? item.tagId : null
+    const kind = GOAL_KINDS.includes(item.kind) ? item.kind : null
     statements.push(
       db
-        .prepare(`INSERT INTO resolutions (group_id, owner_id, list_pos, text, tag_id) VALUES (?, ?, ?, ?, ?)`)
-        .bind(me.group_id, me.id, i, raw, tagId),
+        .prepare(`INSERT INTO resolutions (group_id, owner_id, list_pos, text, tag_id, kind) VALUES (?, ?, ?, ?, ?, ?)`)
+        .bind(me.group_id, me.id, i, raw, tagId, kind),
     )
   })
   await db.batch(statements)
@@ -551,6 +573,14 @@ app.post('/resolutions/:id/done', async (c) => {
   if (!me.card_locked_at || resolution.tile_pos === null) fail(409, 'Your card is not live yet.')
   const done = (await body(c)).done === true
   if (done === !!resolution.completed_at) return c.json({ ok: true, newLines: [] })
+  if (done && resolution.kind === 'ongoing') {
+    const group = await db
+      .prepare(`SELECT year, ongoing_from FROM groups WHERE id = ?`)
+      .bind(me.group_id)
+      .first<{ year: number; ongoing_from: string | null }>()
+    const opens = group!.ongoing_from ?? defaultOngoingDate(group!.year)
+    if (todayFor(c) < opens) fail(409, `This is an ongoing goal. It can be stamped as done from ${longDate(opens)}.`)
+  }
 
   const { results } = await db
     .prepare(`SELECT tile_pos, completed_at FROM resolutions WHERE owner_id = ? AND tile_pos IS NOT NULL`)
@@ -712,6 +742,39 @@ app.patch('/group', async (c) => {
     }
     await db.prepare(`UPDATE groups SET webhook_url = ? WHERE id = ?`).bind(url || null, me.group_id).run()
   }
+  if (data.ongoingFrom !== undefined) {
+    if (!isCalendarDate(data.ongoingFrom)) return fail(400, 'That is not a date the app can use.')
+    await db.prepare(`UPDATE groups SET ongoing_from = ? WHERE id = ?`).bind(data.ongoingFrom, me.group_id).run()
+  }
+  return c.json({ ok: true })
+})
+
+// Labels on anyone's submitted goal. The wording, card position, ratings and
+// check-ins are never touched here.
+app.patch('/admin/resolutions/:id', async (c) => {
+  const db = c.env.DB
+  const me = c.get('me')
+  requireAdmin(me)
+  const resolution = await resolutionInGroup(db, me, idParam(c, 'id'))
+  const owner = await memberInGroup(db, me, resolution.owner_id)
+  if (!owner.submitted_at) fail(409, `${owner.name} is still writing their list.`)
+  const data = await body(c)
+  const statements: D1PreparedStatement[] = []
+  if (data.kind !== undefined) {
+    if (data.kind !== null && !GOAL_KINDS.includes(data.kind as GoalKind)) fail(400, 'A goal is either one-off or ongoing.')
+    statements.push(db.prepare(`UPDATE resolutions SET kind = ? WHERE id = ?`).bind(data.kind as GoalKind | null, resolution.id))
+  }
+  if (data.tagId !== undefined) {
+    if (data.tagId !== null) {
+      const tag = Number.isInteger(data.tagId)
+        ? await db.prepare(`SELECT id FROM tags WHERE id = ? AND group_id = ?`).bind(data.tagId, me.group_id).first()
+        : null
+      if (!tag) fail(400, 'That tag is not in your group.')
+    }
+    statements.push(db.prepare(`UPDATE resolutions SET tag_id = ? WHERE id = ?`).bind(data.tagId as number | null, resolution.id))
+  }
+  if (statements.length === 0) fail(400, 'Nothing to change.')
+  await db.batch(statements)
   return c.json({ ok: true })
 })
 

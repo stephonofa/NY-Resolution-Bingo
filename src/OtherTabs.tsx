@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { lineName } from '../shared/logic.ts'
+import { GOAL_KINDS, lineName, longDate, type GoalKind } from '../shared/logic.ts'
 import type { FeedItem, MemberInfo, ResolutionInfo } from '../shared/types.ts'
 import { api, copyText, disablePush, enablePush, inviteLink, personalLink, pushEnabled } from './api.ts'
-import { cardOf, listOf, memberById, memberStatus, plural, statsOf, timeAgo, unratedFor } from './derive.ts'
-import { BingoCard, Mark, Notice, STATUS_LABEL, STATUS_SIGNAL, useGroup } from './ui.tsx'
-import { HandOut, Legend, TileSheet, winningTiles } from './CardTab.tsx'
+import { cardOf, listOf, memberById, memberStatus, plural, statsOf, submittedGoals, timeAgo, unratedFor } from './derive.ts'
+import { BingoCard, KIND_LABEL, KindFilter, Mark, Notice, STATUS_LABEL, STATUS_SIGNAL, useGroup } from './ui.tsx'
+import { HandOut, Legend, doneOf, TileSheet, winningTiles } from './CardTab.tsx'
 
 // ------------------------------------------------------------ friends
 
@@ -69,6 +69,7 @@ function MiniCard({ member }: { member: MemberInfo }) {
 function MemberView({ member, onClose }: { member: MemberInfo; onClose: () => void }) {
   const { state } = useGroup()
   const [openId, setOpenId] = useState<number | null>(null)
+  const [kind, setKind] = useState<GoalKind | null>(null)
   const card = member.cardLocked ? cardOf(state, member.id) : null
   const list = listOf(state, member.id)
   const stats = statsOf(state, member.id)
@@ -94,7 +95,8 @@ function MemberView({ member, onClose }: { member: MemberInfo; onClose: () => vo
       {!card && <p className="muted">{memberStatus(state, member)}.</p>}
       {card && (
         <>
-          <BingoCard tiles={card} onTile={(t) => setOpenId(t.id)} winning={winningTiles(stats.lines)} />
+          <KindFilter goals={card} value={kind} onChange={setKind} detail={doneOf} />
+          <BingoCard tiles={card} onTile={(t) => setOpenId(t.id)} winning={winningTiles(stats.lines)} onlyKind={kind} />
           <Legend />
         </>
       )}
@@ -310,8 +312,11 @@ export function RanksTab() {
     .filter((m) => m.cardLocked)
     .map((m) => ({ member: m, stats: statsOf(state, m.id) }))
     .sort((a, b) => b.stats.lines.length - a.stats.lines.length || b.stats.done - a.stats.done || b.stats.points - a.stats.points)
-  const hardest = state.resolutions
-    .filter((r) => r.ratingAvg !== null)
+  const [kind, setKind] = useState<GoalKind | null>(null)
+  const rated = state.resolutions.filter((r) => r.ratingAvg !== null)
+  const remaining = rated.filter((r) => !r.completedAt)
+  const hardest = remaining
+    .filter((r) => !kind || r.kind === kind)
     .sort((a, b) => b.ratingAvg! - a.ratingAvg! || b.ratingCount - a.ratingCount)
     .slice(0, 10)
 
@@ -349,9 +354,16 @@ export function RanksTab() {
         </>
       )}
 
-      <h2 className="section-title">Hardest goals</h2>
+      <h2 className="section-title">Hardest goals remaining</h2>
+      <KindFilter goals={remaining} value={kind} onChange={setKind} />
       {hardest.length === 0 ? (
-        <p className="muted">Nothing rated yet. Rate your friends' goals under Friends.</p>
+        <p className="muted">
+          {rated.length === 0
+            ? "Nothing rated yet. Rate your friends' goals under Friends."
+            : kind && remaining.length > 0
+              ? `No rated ${KIND_LABEL[kind].toLowerCase()} goals left.`
+              : 'Every rated goal is done.'}
+        </p>
       ) : (
         <ol className="hardest">
           {hardest.map((r) => (
@@ -362,7 +374,7 @@ export function RanksTab() {
                   {r.text}
                   <span className="muted small">
                     {memberById(state, r.ownerId)?.name}
-                    {r.completedAt ? ', done' : ''}
+                    {!kind && r.kind ? `, ${KIND_LABEL[r.kind].toLowerCase()}` : ''}
                   </span>
                 </span>
               </button>
@@ -381,6 +393,7 @@ export function MoreTab({ token, onSignOut }: { token: string; onSignOut: () => 
   const { state, run, toast } = useGroup()
   const [pushOn, setPushOn] = useState<boolean | null>(null)
   const [name, setName] = useState(state.me.name)
+  const [labelling, setLabelling] = useState(false)
   const invite = inviteLink(state.group.joinCode)
 
   useEffect(() => {
@@ -410,6 +423,8 @@ export function MoreTab({ token, onSignOut }: { token: string; onSignOut: () => 
       toast((err as Error).message, 'error')
     }
   }
+
+  if (labelling && state.me.isAdmin) return <LabelGoals onClose={() => setLabelling(false)} />
 
   return (
     <section>
@@ -474,15 +489,134 @@ export function MoreTab({ token, onSignOut }: { token: string; onSignOut: () => 
         </button>
       </div>
 
-      {state.me.isAdmin && <AdminPanel />}
+      {state.me.isAdmin && <AdminPanel onLabel={() => setLabelling(true)} />}
     </section>
   )
 }
 
-function AdminPanel() {
+/** The group's creator can set the kind and tag of any submitted goal. */
+function LabelGoals({ onClose }: { onClose: () => void }) {
+  const { state, refresh, toast } = useGroup()
+  const [who, setWho] = useState<number | ''>('')
+  const [show, setShow] = useState<'todo' | 'all'>(() => (submittedGoals(state).some((r) => !r.kind) ? 'todo' : 'all'))
+  const [newTag, setNewTag] = useState('')
+  // Changes show straight away; the rest of the app catches up on leaving.
+  const [edits, setEdits] = useState<Record<number, Partial<Pick<ResolutionInfo, 'kind' | 'tagId'>>>>({})
+  const goals = submittedGoals(state).map((r) => ({ ...r, ...edits[r.id] }))
+  const left = goals.filter((r) => !r.kind).length
+  // The list is fixed when a filter is picked, so goals do not jump away as they are labelled.
+  const [ids, setIds] = useState<number[]>(() => goals.filter((r) => show === 'all' || !r.kind).map((r) => r.id))
+  const pick = (nextWho: number | '', nextShow: 'todo' | 'all') => {
+    setWho(nextWho)
+    setShow(nextShow)
+    setIds(goals.filter((r) => (nextWho === '' || r.ownerId === nextWho) && (nextShow === 'all' || !r.kind)).map((r) => r.id))
+  }
+  const byId = new Map(goals.map((r) => [r.id, r]))
+  const shown = ids.map((id) => byId.get(id)).filter((r) => r !== undefined)
+  const owners = state.members.filter((m) => m.submitted)
+
+  useEffect(() => () => void refresh(), [refresh])
+
+  const change = async (goal: ResolutionInfo, patch: Partial<Pick<ResolutionInfo, 'kind' | 'tagId'>>) => {
+    const before = { kind: goal.kind, tagId: goal.tagId }
+    setEdits((e) => ({ ...e, [goal.id]: { ...e[goal.id], ...patch } }))
+    try {
+      await api('PATCH', `/admin/resolutions/${goal.id}`, patch)
+    } catch (err) {
+      // Put back only what this change touched.
+      const undo = Object.fromEntries(Object.keys(patch).map((k) => [k, before[k as 'kind' | 'tagId']]))
+      setEdits((e) => ({ ...e, [goal.id]: { ...e[goal.id], ...undo } }))
+      toast((err as Error).message, 'error')
+    }
+  }
+  const addTag = async () => {
+    try {
+      await api('POST', '/tags', { name: newTag })
+      setNewTag('')
+      await refresh()
+      toast('Tag added')
+    } catch (err) {
+      toast((err as Error).message, 'error')
+    }
+  }
+
+  return (
+    <section>
+      <button type="button" className="link back" onClick={onClose}>
+        Back to More
+      </button>
+      <h2 className="section-title">Label goals</h2>
+      <p className="muted">
+        One-off goals are finished once, like running a marathon. Ongoing goals are kept up, like stretching four times a
+        week. Changes save as you tap, and everyone sees them.
+      </p>
+      <p>
+        <strong>{left === 0 ? 'Every goal is labelled.' : `${plural(left, 'goal')} still to label.`}</strong>
+      </p>
+      <div className="filters">
+        <select value={who} onChange={(e) => pick(e.target.value ? Number(e.target.value) : '', show)} aria-label="Show goals from">
+          <option value="">Everyone</option>
+          {owners.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.name}
+            </option>
+          ))}
+        </select>
+        <select value={show} onChange={(e) => pick(who, e.target.value as 'todo' | 'all')} aria-label="Show which goals">
+          <option value="todo">Not labelled yet</option>
+          <option value="all">All goals</option>
+        </select>
+      </div>
+      <div className="inline-form">
+        <input value={newTag} onChange={(e) => setNewTag(e.target.value)} maxLength={24} placeholder="Add a tag for the group" aria-label="New tag name" />
+        <button className="btn" type="button" onClick={addTag} disabled={!newTag.trim()}>
+          Add tag
+        </button>
+      </div>
+      {shown.length === 0 && <p className="muted">{goals.length === 0 ? 'No lists have been submitted yet.' : 'Nothing to show here.'}</p>}
+      <ul className="label-list">
+        {shown.map((goal) => (
+          <li key={goal.id} className="panel">
+            <p>
+              <span className="muted small">{memberById(state, goal.ownerId)?.name}</span>
+              <strong>{goal.text}</strong>
+            </p>
+            <div className="label-row">
+              <div className="segmented segmented-2" role="group" aria-label={`Kind of goal: ${goal.text}`}>
+                {GOAL_KINDS.map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    aria-pressed={goal.kind === k}
+                    className={goal.kind === k ? 'seg seg-on seg-kind' : 'seg'}
+                    onClick={() => goal.kind !== k && change(goal, { kind: k })}
+                  >
+                    {KIND_LABEL[k]}
+                  </button>
+                ))}
+              </div>
+              <select value={goal.tagId ?? ''} aria-label={`Tag: ${goal.text}`} onChange={(e) => change(goal, { tagId: e.target.value ? Number(e.target.value) : null })}>
+                <option value="">No tag</option>
+                {state.tags.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function AdminPanel({ onLabel }: { onLabel: () => void }) {
   const { state, run, toast } = useGroup()
   const [groupName, setGroupName] = useState(state.group.name)
   const [webhook, setWebhook] = useState(state.group.webhookUrl ?? '')
+  const [ongoingFrom, setOngoingFrom] = useState(state.group.ongoingFrom)
+  const unlabelled = submittedGoals(state).filter((r) => !r.kind).length
   const arrangingNow = state.members.filter((m) => m.arrangerId && !m.cardLocked)
 
   const relink = async (member: MemberInfo) => {
@@ -506,6 +640,31 @@ function AdminPanel() {
     <>
       <h2 className="section-title">Run the group</h2>
       <HandOut />
+      <div className="panel">
+        <h3>Goal labels</h3>
+        <p>
+          Mark each goal as one-off or ongoing and set its tag, for anyone who has submitted.{' '}
+          {unlabelled > 0 && <strong>{plural(unlabelled, 'goal')} still to label.</strong>}
+        </p>
+        <button className="btn btn-primary" onClick={onLabel}>
+          Label goals
+        </button>
+      </div>
+      <div className="panel">
+        <h3>When ongoing goals can be stamped</h3>
+        <p>
+          {state.group.ongoingOpen
+            ? `Ongoing goals can be stamped as done now. They opened on ${longDate(state.group.ongoingFrom)}.`
+            : `Ongoing goals cannot be stamped as done until ${longDate(state.group.ongoingFrom)}. Check-ins work all year.`}
+        </p>
+        <div className="inline-form">
+          <input type="date" value={ongoingFrom} min="2020-01-01" max="2099-12-31" onChange={(e) => setOngoingFrom(e.target.value)} aria-label="First day ongoing goals can be stamped" />
+          <button className="btn" disabled={!ongoingFrom || ongoingFrom === state.group.ongoingFrom} onClick={() => run(() => api('PATCH', '/group', { ongoingFrom }), 'Date changed')}>
+            Change date
+          </button>
+        </div>
+        <p className="muted small">You can change this whenever you like. Goals that are already stamped stay stamped.</p>
+      </div>
       {arrangingNow.length > 0 && (
         <div className="panel">
           <h3>Cards being arranged</h3>

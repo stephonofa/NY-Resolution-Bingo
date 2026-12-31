@@ -490,6 +490,11 @@ textarea {
   font-weight: 700;
 }
 
+.chip-kind {
+  border-color: var(--gold);
+  background: #f8e9b8;
+}
+
 /* ---------------------------------------------------------------- the bingo card */
 
 /* The card is a scroll: a sheet of parchment, a little darker where it curls
@@ -605,6 +610,11 @@ textarea {
 .tile-winning {
   background: #f8e9b8;
   box-shadow: inset 0 0 0 2.5px var(--gold);
+}
+
+/* Goals outside the chosen kind step back but stay tappable. */
+.tile-faded > * {
+  opacity: 0.22;
 }
 
 .tile-selected {
@@ -755,8 +765,13 @@ textarea {
   color: var(--gold);
 }
 
+.draft-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
 .draft-list select {
-  justify-self: start;
   width: auto;
   padding: 0.2rem 0.5rem;
   font-size: 0.9rem;
@@ -935,6 +950,38 @@ textarea {
 
 .seg:focus-visible {
   outline-offset: -3px;
+}
+
+/* One-off or ongoing: the same control, without the check-in colours. */
+.seg-on.seg-kind {
+  background: #dfe8cb;
+}
+
+.seg-detail {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.segmented-2 {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.label-list {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.label-list p .small,
+.label-list p strong {
+  display: block;
+}
+
+.label-row {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 0.5rem;
 }
 
 .checkin .btn-primary {

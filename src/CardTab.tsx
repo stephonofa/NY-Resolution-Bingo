@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { CARD_SIZE, LINES, MAX_RESOLUTION_LENGTH, MAX_UPDATE_LENGTH, STATUSES, lineName, type Status } from '../shared/logic.ts'
+import { CARD_SIZE, GOAL_KINDS, LINES, MAX_RESOLUTION_LENGTH, MAX_UPDATE_LENGTH, STATUSES, lineName, longDate, type GoalKind, type Status } from '../shared/logic.ts'
 import type { FeedItem, MemberInfo, ResolutionInfo } from '../shared/types.ts'
 import { api } from './api.ts'
 import { cardOf, daysSince, listOf, memberById, myArrangingJobs, plural, statsOf, timeAgo, unratedFor } from './derive.ts'
-import { BingoCard, Difficulty, Mark, Notice, STATUS_LABEL, STATUS_SIGNAL, Sheet, useGroup } from './ui.tsx'
+import { BingoCard, Difficulty, KIND_LABEL, KindFilter, Mark, Notice, STATUS_LABEL, STATUS_SIGNAL, Sheet, useGroup } from './ui.tsx'
 
 export function CardTab() {
   const { state } = useGroup()
@@ -74,6 +74,7 @@ export function HandOut({ compact = false }: { compact?: boolean }) {
 interface Draft {
   text: string
   tagId: number | null
+  kind: GoalKind | null
 }
 
 // What you are typing, kept outside the screen itself so it is still there
@@ -87,8 +88,8 @@ function ListEditor() {
   const [items, setItems] = useState<Draft[]>(() => {
     const cached = draftCache.get(myId)
     if (cached) return cached
-    const rows: Draft[] = Array.from({ length: CARD_SIZE }, () => ({ text: '', tagId: null }))
-    for (const r of listOf(state, myId)) if (r.listPos < CARD_SIZE) rows[r.listPos] = { text: r.text, tagId: r.tagId }
+    const rows: Draft[] = Array.from({ length: CARD_SIZE }, () => ({ text: '', tagId: null, kind: null }))
+    for (const r of listOf(state, myId)) if (r.listPos < CARD_SIZE) rows[r.listPos] = { text: r.text, tagId: r.tagId, kind: r.kind }
     return rows
   })
   const [saveState, setSaveState] = useState<'saved' | 'saving' | 'unsaved' | 'failed'>('saved')
@@ -171,6 +172,10 @@ function ListEditor() {
         Write 25 goals for {state.group.year}, big and small. Once the lists are in, a friend arranges yours into a bingo
         card, so you do not get to choose your own easy line.
       </p>
+      <p className="muted small">
+        A one-off goal is finished once, like running a marathon. An ongoing goal is something you keep up, like stretching
+        four times a week.
+      </p>
       <ol className="draft-list">
         {items.map((row, i) => (
           <li key={i}>
@@ -182,18 +187,32 @@ function ListEditor() {
               aria-label={`Resolution ${i + 1}`}
               onChange={(e) => change(i, { text: e.target.value })}
             />
-            <select
-              value={row.tagId ?? ''}
-              aria-label={`Tag for resolution ${i + 1}`}
-              onChange={(e) => change(i, { tagId: e.target.value ? Number(e.target.value) : null })}
-            >
-              <option value="">No tag</option>
-              {state.tags.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
+            <div className="draft-options">
+              <select
+                value={row.kind ?? ''}
+                aria-label={`One-off or ongoing, resolution ${i + 1}`}
+                onChange={(e) => change(i, { kind: (e.target.value || null) as GoalKind | null })}
+              >
+                <option value="">One-off or ongoing?</option>
+                {GOAL_KINDS.map((k) => (
+                  <option key={k} value={k}>
+                    {KIND_LABEL[k]}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={row.tagId ?? ''}
+                aria-label={`Tag for resolution ${i + 1}`}
+                onChange={(e) => change(i, { tagId: e.target.value ? Number(e.target.value) : null })}
+              >
+                <option value="">No tag</option>
+                {state.tags.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+            </div>
           </li>
         ))}
       </ol>
@@ -255,6 +274,7 @@ function LiveCard() {
   const { state } = useGroup()
   const [openId, setOpenId] = useState<number | null>(null)
   const [justDoneId, setJustDoneId] = useState<number | null>(null)
+  const [kind, setKind] = useState<GoalKind | null>(null)
   const card = cardOf(state, state.me.id)!
   const stats = statsOf(state, state.me.id)
   const me = memberById(state, state.me.id)!
@@ -281,13 +301,16 @@ function LiveCard() {
             : `${quietDays} days since your last check-in. Tap a tile and say how it is going.`}
         </Notice>
       )}
-      <BingoCard tiles={card} onTile={(t) => setOpenId(t.id)} winning={winningTiles(stats.lines)} justDoneId={justDoneId} />
+      <KindFilter goals={card} value={kind} onChange={setKind} detail={doneOf} />
+      <BingoCard tiles={card} onTile={(t) => setOpenId(t.id)} winning={winningTiles(stats.lines)} justDoneId={justDoneId} onlyKind={kind} />
       <Legend />
       {toRate > 0 && <p className="muted small">You still have {plural(toRate, 'goal')} from friends to rate. Go to Friends.</p>}
       {openId !== null && <TileSheet tileId={openId} onClose={() => setOpenId(null)} onDone={setJustDoneId} />}
     </section>
   )
 }
+
+export const doneOf = (goals: ResolutionInfo[]) => `${goals.filter((g) => g.completedAt).length} of ${goals.length} done`
 
 export function Legend() {
   return (
@@ -336,7 +359,10 @@ export function TileSheet({ tileId, onClose, onDone }: { tileId: number; onClose
       loadHistory()
     }
   }
+  // Ongoing goals can only be stamped from the day the group's creator picked.
+  const tooEarly = tile.kind === 'ongoing' && !state.group.ongoingOpen
   const setDone = async (done: boolean) => {
+    if (!done && tooEarly && !window.confirm(`Take the stamp off? You cannot stamp it again until ${longDate(state.group.ongoingFrom)}.`)) return
     setBusy(true)
     const result = await run(() => api<{ newLines: number[] }>('POST', `/resolutions/${tile.id}/done`, { done }))
     setBusy(false)
@@ -360,6 +386,7 @@ export function TileSheet({ tileId, onClose, onDone }: { tileId: number; onClose
       {!mine && <p className="sheet-owner">{owner.name}'s goal</p>}
       <h2 className="sheet-goal">{tile.text}</h2>
       <p className="sheet-meta">
+        {tile.kind && <span className="chip chip-kind">{KIND_LABEL[tile.kind]}</span>}
         {tag && <span className="chip">{tag.name}</span>}
         <Difficulty value={tile.ratingAvg} count={tile.ratingCount} />
       </p>
@@ -381,7 +408,13 @@ export function TileSheet({ tileId, onClose, onDone }: { tileId: number; onClose
           </button>
         </div>
       )}
-      {mine && live && (
+      {mine && live && tooEarly && !tile.completedAt && (
+        <p className="muted">
+          This is an ongoing goal, so keep it going. You can stamp it as done from{' '}
+          <strong>{longDate(state.group.ongoingFrom)}</strong>.
+        </p>
+      )}
+      {mine && live && (tile.completedAt || !tooEarly) && (
         <button className={tile.completedAt ? 'btn' : 'btn btn-stamp'} disabled={busy} onClick={() => setDone(!tile.completedAt)}>
           {tile.completedAt ? 'Not done after all' : 'Stamp as done'}
         </button>

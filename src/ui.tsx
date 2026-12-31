@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'react'
-import type { Signal, Status } from '../shared/logic.ts'
+import { GOAL_KINDS, type GoalKind, type Signal, type Status } from '../shared/logic.ts'
 import type { ResolutionInfo, StateResponse } from '../shared/types.ts'
 
 export interface GroupCtx {
@@ -19,6 +19,7 @@ export const STATUS_LABEL: Record<Status, string> = {
   stalled: 'Stalled',
   slipping: 'Slipping',
 }
+export const KIND_LABEL: Record<GoalKind, string> = { one_off: 'One-off', ongoing: 'Ongoing' }
 export const STATUS_SIGNAL: Record<Status, Signal> = { on_track: 'green', stalled: 'yellow', slipping: 'red' }
 export const SIGNAL_LABEL: Record<Signal, string> = { green: 'on track', yellow: 'stalled', red: 'slipping' }
 
@@ -85,9 +86,11 @@ interface CardProps {
   /** Arranging: show difficulty instead of progress. */
   arranging?: boolean
   justDoneId?: number | null
+  /** Fade every goal that is not of this kind. */
+  onlyKind?: GoalKind | null
 }
 
-export function BingoCard({ tiles, onTile, selectedId, winning, arranging, justDoneId }: CardProps) {
+export function BingoCard({ tiles, onTile, selectedId, winning, arranging, justDoneId, onlyKind }: CardProps) {
   return (
     <div className="card">
       <div className="card-head" aria-hidden="true">
@@ -105,6 +108,7 @@ export function BingoCard({ tiles, onTile, selectedId, winning, arranging, justD
           if (selectedId === tile.id) classes.push('tile-selected')
           if (winning?.has(pos)) classes.push('tile-winning')
           if (justDoneId === tile.id) classes.push('tile-stamping')
+          if (onlyKind && tile.kind !== onlyKind) classes.push('tile-faded')
           const label =
             tile.text + (done ? ', done' : signal ? `, ${SIGNAL_LABEL[signal]}` : '') + (arranging && tile.ratingAvg ? `, difficulty ${tile.ratingAvg}` : '')
           return (
@@ -125,6 +129,37 @@ export function BingoCard({ tiles, onTile, selectedId, winning, arranging, justD
           )
         })}
       </div>
+    </div>
+  )
+}
+
+/**
+ * Switches between all goals, one-off ones and ongoing ones. Hidden until at
+ * least one goal in the list has a label.
+ */
+export function KindFilter(props: {
+  goals: ResolutionInfo[]
+  value: GoalKind | null
+  onChange: (kind: GoalKind | null) => void
+  /** Text after each name, such as how many are done. */
+  detail?: (goals: ResolutionInfo[]) => string
+}) {
+  if (!props.goals.some((g) => g.kind)) return null
+  const options: (GoalKind | null)[] = [null, ...GOAL_KINDS]
+  return (
+    <div className="segmented" role="group" aria-label="Kind of goal">
+      {options.map((kind) => (
+        <button
+          key={kind ?? 'all'}
+          type="button"
+          aria-pressed={props.value === kind}
+          className={props.value === kind ? 'seg seg-on seg-kind' : 'seg'}
+          onClick={() => props.onChange(kind)}
+        >
+          {kind ? KIND_LABEL[kind] : 'All'}
+          {props.detail && <span className="seg-detail">{props.detail(kind ? props.goals.filter((g) => g.kind === kind) : props.goals)}</span>}
+        </button>
+      ))}
     </div>
   )
 }

@@ -91,6 +91,12 @@ const MIGRATIONS: string[][] = [
     )`,
     `CREATE INDEX IF NOT EXISTS push_subs_member ON push_subs(member_id)`,
   ],
+
+  // One-off or ongoing. Null means nobody has labelled the goal yet.
+  [`ALTER TABLE resolutions ADD COLUMN kind TEXT`],
+
+  // The day ongoing goals can first be stamped as done. Null means the default.
+  [`ALTER TABLE groups ADD COLUMN ongoing_from TEXT`],
 ]
 
 let ready: Promise<void> | null = null
@@ -105,21 +111,30 @@ export function ensureSchema(db: D1Database): Promise<void> {
   return ready
 }
 
-async function migrate(db: D1Database): Promise<void> {
-  let version = 0
+async function schemaVersion(db: D1Database): Promise<number> {
   try {
     const row = await db.prepare(`SELECT value FROM meta WHERE key = 'schema_version'`).first<{ value: string }>()
-    version = row ? Number(row.value) : 0
+    return row ? Number(row.value) : 0
   } catch {
-    version = 0 // meta table does not exist yet
+    return 0 // meta table does not exist yet
   }
-  for (let i = version; i < MIGRATIONS.length; i++) {
-    await db.batch([
-      ...MIGRATIONS[i].map((sql) => db.prepare(sql)),
-      db
-        .prepare(`INSERT INTO meta (key, value) VALUES ('schema_version', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`)
-        .bind(String(i + 1)),
-    ])
+}
+
+async function migrate(db: D1Database): Promise<void> {
+  for (let i = await schemaVersion(db); i < MIGRATIONS.length; i++) {
+    try {
+      // A batch is a transaction: either the whole step applies or none of it.
+      await db.batch([
+        ...MIGRATIONS[i].map((sql) => db.prepare(sql)),
+        db
+          .prepare(`INSERT INTO meta (key, value) VALUES ('schema_version', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`)
+          .bind(String(i + 1)),
+      ])
+    } catch (err) {
+      // Two visitors right after a deploy can both start the same step. If the
+      // other one finished it, carry on; otherwise this is a real failure.
+      if ((await schemaVersion(db)) <= i) throw err
+    }
   }
 }
 

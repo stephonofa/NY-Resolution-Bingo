@@ -3,6 +3,35 @@
 export type Status = 'on_track' | 'stalled' | 'slipping'
 export type Signal = 'green' | 'yellow' | 'red'
 
+/** One-off goals are finished once ("run a marathon"); ongoing ones are kept up ("stretch 4x a week"). */
+export type GoalKind = 'one_off' | 'ongoing'
+export const GOAL_KINDS: GoalKind[] = ['one_off', 'ongoing']
+
+// Dates here are plain calendar days, written YYYY-MM-DD, so they compare as text.
+
+/** When ongoing goals can be stamped if the group's creator has not picked a day: the last day of the group's year. */
+export const defaultOngoingDate = (year: number) => `${year}-12-31`
+
+export function isCalendarDate(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^20\d\d-\d\d-\d\d$/.test(value)) return false
+  const date = new Date(`${value}T00:00:00Z`)
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
+}
+
+/** Today's date in a time zone. Falls back to UTC when the zone is unknown. */
+export function dateIn(timeZone: string | undefined, now: Date): string {
+  try {
+    // en-CA writes dates as YYYY-MM-DD.
+    return new Intl.DateTimeFormat('en-CA', { timeZone: timeZone || 'UTC', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now)
+  } catch {
+    return now.toISOString().slice(0, 10)
+  }
+}
+
+export function longDate(date: string): string {
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long', day: 'numeric', year: 'numeric' })
+}
+
 export const STATUSES: Status[] = ['on_track', 'stalled', 'slipping']
 export const CARD_SIZE = 25
 export const MAX_RESOLUTION_LENGTH = 120

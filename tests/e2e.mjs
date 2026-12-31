@@ -207,6 +207,57 @@ const ics = await call('GET', '/reminder.ics')
 check(ics.status === 200 && ics.data.includes('RRULE:FREQ=WEEKLY') && ics.data.includes('BEGIN:VALARM'), 'calendar reminder')
 await refused(404, 'GET', '/nothing-here', sam)
 
+// --- one-off and ongoing goals, and labels set by the group's creator
+state = await ok('GET', '/state', sam)
+const samId = state.me.id
+const theirs = state.resolutions.find((r) => r.ownerId !== samId && r.ratingCount > 0)
+check(theirs.kind === null, 'goals start without a kind')
+const friendToken = tokens.Ben
+await refused(403, 'PATCH', `/admin/resolutions/${theirs.id}`, friendToken, { kind: 'ongoing' })
+await refused(400, 'PATCH', `/admin/resolutions/${theirs.id}`, sam, { kind: 'sometimes' })
+await refused(400, 'PATCH', `/admin/resolutions/${theirs.id}`, sam, { tagId: 999999 })
+await refused(400, 'PATCH', `/admin/resolutions/${theirs.id}`, sam, {})
+await ok('PATCH', `/admin/resolutions/${theirs.id}`, sam, { kind: 'ongoing' })
+await ok('PATCH', `/admin/resolutions/${theirs.id}`, sam, { tagId: tag.id })
+state = await ok('GET', '/state', friendToken)
+const relabelled = state.resolutions.find((r) => r.id === theirs.id)
+check(relabelled.kind === 'ongoing' && relabelled.tagId === tag.id, 'everyone sees the new labels')
+check(JSON.stringify({ ...relabelled, kind: null, tagId: theirs.tagId }) === JSON.stringify(theirs), 'nothing else about the goal changed')
+
+// --- ongoing goals cannot be stamped before the group's date
+const today = new Date()
+const day = (offset) => new Date(today.getTime() + offset * 86400000).toISOString().slice(0, 10)
+state = await ok('GET', '/state', sam)
+check(state.group.ongoingFrom === `${state.group.year}-12-31`, 'the date starts as the last day of the year')
+await refused(403, 'PATCH', '/group', friendToken, { ongoingFrom: day(5) })
+await refused(400, 'PATCH', '/group', sam, { ongoingFrom: '2027-02-30' })
+await ok('PATCH', '/group', sam, { ongoingFrom: day(5) })
+state = await ok('GET', '/state', friendToken)
+check(state.group.ongoingFrom === day(5) && state.group.ongoingOpen === false, 'everyone sees the new date')
+state = await ok('GET', '/state', sam)
+const open = state.resolutions.filter((r) => r.ownerId === samId && !r.completedAt)
+await ok('PATCH', `/admin/resolutions/${open[0].id}`, sam, { kind: 'ongoing' })
+await ok('PATCH', `/admin/resolutions/${open[1].id}`, sam, { kind: 'one_off' })
+const early = await refused(409, 'POST', `/resolutions/${open[0].id}/done`, sam, { done: true })
+check(early.error.includes('ongoing goal'), 'the refusal says why')
+await ok('POST', `/resolutions/${open[0].id}/updates`, sam, { text: 'Four times this week', status: 'on_track' })
+await ok('POST', `/resolutions/${open[1].id}/done`, sam, { done: true })
+await ok('PATCH', '/group', sam, { ongoingFrom: day(-2) })
+check((await ok('GET', '/state', sam)).group.ongoingOpen === true, 'the date has come')
+await ok('POST', `/resolutions/${open[0].id}/done`, sam, { done: true })
+await ok('PATCH', '/group', sam, { ongoingFrom: day(30) })
+state = await ok('GET', '/state', sam)
+check(!!state.resolutions.find((r) => r.id === open[0].id).completedAt, 'moving the date later keeps existing stamps')
+await ok('POST', `/resolutions/${open[0].id}/done`, sam, { done: false })
+await refused(409, 'POST', `/resolutions/${open[0].id}/done`, sam, { done: true })
+
+const eve = (await ok('POST', `/invite/${newCode}/join`, null, { name: 'Eve' })).token
+await ok('PUT', '/me/list', eve, { items: [{ text: 'Run a marathon', kind: 'one_off' }, { text: 'Stretch daily', kind: 'ongoing' }, { text: 'Something', kind: 'nonsense' }] })
+state = await ok('GET', '/state', eve)
+const eves = state.resolutions.filter((r) => r.ownerId === state.me.id)
+check(eves.map((r) => r.kind).join() === 'one_off,ongoing,', 'writers can set the kind themselves')
+await refused(409, 'PATCH', `/admin/resolutions/${eves[0].id}`, sam, { kind: 'ongoing' })
+
 // --- only a handful of groups per site
 let created = 1
 while (created < 5) {

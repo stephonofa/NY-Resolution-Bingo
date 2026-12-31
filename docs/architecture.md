@@ -32,13 +32,14 @@ logs.
 
 ## Data
 
-Tables are created by `worker/schema.ts` on first use; there is no separate migration step.
+Tables are created by `worker/schema.ts` on first use; there is no separate migration step. Later changes are extra
+entries in its `MIGRATIONS` list, applied once each on the first request after a deploy.
 
 | Table | What it holds |
 | --- | --- |
 | `groups` | name, year, join code, optional Discord webhook |
 | `members` | name, token hash, creator flag, when the list was submitted, who arranges their card, when it was locked |
-| `resolutions` | text, tag, position in the list, position on the card, when completed, plus cached rating and check-in summaries |
+| `resolutions` | text, tag, kind (one-off, ongoing or not labelled), position in the list, position on the card, when completed, plus cached rating and check-in summaries |
 | `ratings` | one difficulty score per rater per resolution |
 | `updates` | everything in the feed: check-ins, done tiles, bingos, cards going live, joins, submitted lists |
 | `tags` | per-group tags, seeded with defaults |
@@ -65,6 +66,8 @@ The rules are pure functions in `shared/logic.ts`, used by both the API and the 
   fewest cards.
 - **Bingo lines** (`completedLines`). Twelve lines: five rows, five columns, two diagonals. When a tile is stamped, the
   API compares lines before and after and posts a feed item for each new one. Undoing a tile removes them again.
+- **Ongoing goals**. `groups.ongoing_from` is the first day they can be stamped (December 31 of the group's year when
+  not set). The API enforces it, using the date in the visitor's own time zone. Stamps made earlier are never removed.
 - **Tile colour** (`momentum`). The last five check-ins are weighted by recency (1, 0.7, 0.5, 0.35, 0.25) with on
   track = +1, stalled = 0, slipping = −1. Above +0.25 the tile is green, below −0.25 red, otherwise yellow. Strength
   (how saturated the colour is) grows with how clear the direction is and with the number of check-ins, up to three.

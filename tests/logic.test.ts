@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LINES, assignArrangers, completedLines, lineName, momentum } from '../shared/logic.ts'
+import { LINES, assignArrangers, completedLines, dateIn, isCalendarDate, lineName, longDate, momentum } from '../shared/logic.ts'
 import { nudgesFor, type ReminderMember } from '../worker/reminders.ts'
 import { base64url, generateVapidKeys, isPushEndpoint, vapidToken } from '../worker/push.ts'
 import { parseLink } from '../src/links.ts'
@@ -170,4 +170,20 @@ describe('pasted links', () => {
     expect(parseLink('hello there')).toBeNull()
     expect(parseLink('https://bingo.example/#/k/short')).toBeNull()
   })
+})
+
+describe('the date ongoing goals open', () => {
+  it('accepts only real calendar dates', () => {
+    expect(isCalendarDate('2027-12-31')).toBe(true)
+    expect(isCalendarDate('2028-02-29')).toBe(true)
+    for (const bad of ['2027-02-29', '2027-13-01', '2027-1-1', '31/12/2027', '', null, 20271231]) expect(isCalendarDate(bad)).toBe(false)
+  })
+  it('uses the day where the person is', () => {
+    const now = new Date('2027-12-31T03:00:00Z') // still the 30th in Chicago
+    expect(dateIn('America/Chicago', now)).toBe('2027-12-30')
+    expect(dateIn('Asia/Tokyo', now)).toBe('2027-12-31')
+    expect(dateIn(undefined, now)).toBe('2027-12-31')
+    expect(dateIn('Not/AZone', now)).toBe('2027-12-31')
+  })
+  it('writes dates out', () => expect(longDate('2027-12-31')).toBe('December 31, 2027'))
 })

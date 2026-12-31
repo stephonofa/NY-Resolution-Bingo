@@ -1,11 +1,15 @@
 // Shapes the API returns, shared with the web app.
-import type { Signal, Status } from './logic.ts'
+import type { GoalKind, Signal, Status } from './logic.ts'
 
 export interface GroupInfo {
   id: number
   name: string
   year: number
   joinCode: string
+  /** The first day ongoing goals can be stamped as done, YYYY-MM-DD. */
+  ongoingFrom: string
+  /** Whether that day has come, where this person is. */
+  ongoingOpen: boolean
   /** Only sent to the group's admin. */
   webhookUrl?: string | null
 }
@@ -31,6 +35,8 @@ export interface ResolutionInfo {
   listPos: number
   text: string
   tagId: number | null
+  /** Null until someone labels it. */
+  kind: GoalKind | null
   tilePos: number | null
   completedAt: string | null
   ratingAvg: number | null
