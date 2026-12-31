@@ -297,9 +297,16 @@ function GroupApp({ token, onSignOut }: { token: string; onSignOut: () => void }
     toastTimer.current = window.setTimeout(() => setToastMsg(null), kind === 'error' ? 6000 : 2500)
   }, [])
 
+  // Reloads can overlap, and a slow older one must not undo a newer one.
+  const asked = useRef(0)
+  const shown = useRef(0)
   const refresh = useCallback(async () => {
+    const turn = ++asked.current
     try {
-      setState(await api<StateResponse>('GET', '/state', undefined, token))
+      const next = await api<StateResponse>('GET', '/state', undefined, token)
+      if (turn < shown.current) return
+      shown.current = turn
+      setState(next)
       setFatal(null)
     } catch (err) {
       const e = err as ApiError

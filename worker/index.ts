@@ -783,10 +783,6 @@ app.patch('/admin/resolutions/:id', async (c) => {
       if (resolution.completed_at) fail(409, 'This goal is already stamped as done, so its wording is locked. The stamp has to come off first.')
       reworded = true
       statements.push(db.prepare(`UPDATE resolutions SET text = ? WHERE id = ?`).bind(text, resolution.id))
-      if (data.rerate !== false) {
-        statements.push(db.prepare(`DELETE FROM ratings WHERE resolution_id = ?`).bind(resolution.id))
-        statements.push(db.prepare(`UPDATE resolutions SET rating_sum = 0, rating_count = 0 WHERE id = ?`).bind(resolution.id))
-      }
       // Posted in the feed, so a change to someone's goal is never silent.
       statements.push(
         db
@@ -794,6 +790,12 @@ app.patch('/admin/resolutions/:id', async (c) => {
           .bind(me.group_id, me.id, resolution.id, owner.id, nowIso()),
       )
     }
+  }
+  // Cleared by a new wording, or on its own when the creator asks for new ratings.
+  if (reworded ? data.rerate !== false : data.text === undefined && data.rerate === true) {
+    if (resolution.completed_at) fail(409, 'This goal is already stamped as done, so its ratings stay.')
+    statements.push(db.prepare(`DELETE FROM ratings WHERE resolution_id = ?`).bind(resolution.id))
+    statements.push(db.prepare(`UPDATE resolutions SET rating_sum = 0, rating_count = 0 WHERE id = ?`).bind(resolution.id))
   }
   if (statements.length === 0 && data.text === undefined) fail(400, 'Nothing to change.')
   if (statements.length > 0) await db.batch(statements)

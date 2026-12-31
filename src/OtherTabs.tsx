@@ -530,13 +530,23 @@ function LabelGoals({ onClose }: { onClose: () => void }) {
   const shown = ids.map((id) => byId.get(id)).filter((r) => r !== undefined)
   const owners = state.members.filter((m) => m.submitted)
 
-  useEffect(() => () => void refresh(), [refresh])
+  // Leaving reloads the group. A save that is still on its way at that moment
+  // would be missed, so it reloads once more when it lands.
+  const gone = useRef(false)
+  useEffect(() => {
+    gone.current = false
+    return () => {
+      gone.current = true
+      refresh()
+    }
+  }, [refresh])
 
   const change = async (goal: ResolutionInfo, patch: Partial<Pick<ResolutionInfo, 'kind' | 'tagId'>>) => {
     const before = { kind: goal.kind, tagId: goal.tagId }
     setEdits((e) => ({ ...e, [goal.id]: { ...e[goal.id], ...patch } }))
     try {
       await api('PATCH', `/admin/resolutions/${goal.id}`, patch)
+      if (gone.current) await refresh()
     } catch (err) {
       // Put back only what this change touched.
       const undo = Object.fromEntries(Object.keys(patch).map((k) => [k, before[k as 'kind' | 'tagId']]))
@@ -552,11 +562,23 @@ function LabelGoals({ onClose }: { onClose: () => void }) {
       if (result.reworded) {
         const text = wording.text.replace(/\s+/g, ' ').trim()
         setEdits((e) => ({ ...e, [wording.id]: { ...e[wording.id], text, ...(wording.rerate ? { ratingAvg: null, ratingCount: 0 } : {}) } }))
+        await refresh()
         toast(wording.rerate ? 'Goal changed. Friends will be asked to rate it again.' : 'Goal changed')
       }
       setWording(null)
     } catch (err) {
       setWording((w) => (w ? { ...w, busy: false } : w))
+      toast((err as Error).message, 'error')
+    }
+  }
+  const askAgain = async (goal: ResolutionInfo) => {
+    if (!window.confirm(`Clear the ratings on "${goal.text}" and ask friends to rate it again?`)) return
+    try {
+      await api('PATCH', `/admin/resolutions/${goal.id}`, { rerate: true })
+      setEdits((e) => ({ ...e, [goal.id]: { ...e[goal.id], ratingAvg: null, ratingCount: 0 } }))
+      await refresh()
+      toast('Ratings cleared. Friends will be asked to rate it again.')
+    } catch (err) {
       toast((err as Error).message, 'error')
     }
   }
@@ -645,12 +667,22 @@ function LabelGoals({ onClose }: { onClose: () => void }) {
               <p>
                 <span className="muted small">{memberById(state, goal.ownerId)?.name}</span>
                 <strong>{goal.text}</strong>
+                <span className="muted small">
+                  {goal.ratingAvg === null ? 'Not rated yet' : `Difficulty ${goal.ratingAvg} from ${plural(goal.ratingCount, 'friend')}`}
+                </span>
                 {goal.completedAt ? (
                   <span className="muted small">Stamped as done, so the wording is locked.</span>
                 ) : (
-                  <button type="button" className="link small" onClick={() => setWording({ id: goal.id, text: goal.text, rerate: true, busy: false })}>
-                    Change wording
-                  </button>
+                  <span className="link-row">
+                    <button type="button" className="link small" onClick={() => setWording({ id: goal.id, text: goal.text, rerate: true, busy: false })}>
+                      Change wording
+                    </button>
+                    {goal.ratingCount > 0 && (
+                      <button type="button" className="link small" onClick={() => askAgain(goal)}>
+                        Ask for new ratings
+                      </button>
+                    )}
+                  </span>
                 )}
               </p>
             )}

@@ -247,11 +247,17 @@ await ok('PUT', `/resolutions/${theirs.id}/rating`, sam, { score: 9 })
 await ok('PATCH', `/admin/resolutions/${theirs.id}`, sam, { text: 'Something important!', rerate: false })
 edited = await goalOf(theirs.id)
 check(edited.text === 'Something important!' && edited.ratingCount === 1 && edited.mine === 9, 'a typo fix can keep the ratings')
+await refused(403, 'PATCH', `/admin/resolutions/${theirs.id}`, friendToken, { rerate: true })
+await ok('PATCH', `/admin/resolutions/${theirs.id}`, sam, { rerate: true })
+edited = await goalOf(theirs.id)
+check(edited.text === 'Something important!' && edited.ratingCount === 0 && edited.mine === undefined, 'ratings can be cleared without a new wording')
+check((await goalOf(sibling.id)).ratingCount === 1, 'on that goal only')
 feed = (await ok('GET', '/feed', friendToken)).items
 check(feed.filter((f) => f.kind === 'edited' && f.resolutionId === theirs.id && f.subjectId === theirs.ownerId).length === 2, 'each change is posted in the feed')
 state = await ok('GET', '/state', sam)
 const stamped = state.resolutions.find((r) => r.ownerId === samId && r.completedAt)
 await refused(409, 'PATCH', `/admin/resolutions/${stamped.id}`, sam, { text: 'Easier goal' })
+await refused(409, 'PATCH', `/admin/resolutions/${stamped.id}`, sam, { rerate: true })
 await ok('PATCH', `/admin/resolutions/${stamped.id}`, sam, { kind: 'one_off' })
 
 // --- ongoing goals cannot be stamped before the group's date

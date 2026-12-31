@@ -27,7 +27,7 @@ Each goal can be marked **one-off** ("run a marathon") or **ongoing** ("stretch 
 hardest goals list can be filtered by kind. The group's creator can set the kind and tag of any submitted goal under
 More, "Label and edit goals", without anyone having to resubmit. From the same screen the creator can change a goal's
 wording even after lists are handed out. Only that goal's difficulty ratings are cleared, so friends rate just that
-one again, and the change is posted in the feed. A goal that is already stamped as done cannot be reworded.
+one again, and the change is posted in the feed. "Ask for new ratings" clears one goal's ratings without rewording it. A goal that is already stamped as done cannot be reworded.
 
 Ongoing goals can only be stamped as done from a date the creator picks under More, so nobody finishes "stretch four
 times a week" in January. It starts as December 31 of the group's year and can be changed at any time. One-off goals
