@@ -101,4 +101,5 @@ are capped (5 groups per site, 40 members per group).
 - Photos or other media in check-ins
 - Reactions and comments on feed posts
 - Email reminders (they need a sending domain)
-- Editing a list after it is handed out, or a card after it is locked
+- Members editing their own list after it is handed out (the creator can reword single goals), or rearranging a card
+  after it is locked

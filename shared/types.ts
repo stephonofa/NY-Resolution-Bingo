@@ -57,7 +57,7 @@ export interface StateResponse {
   now: string
 }
 
-export type FeedKind = 'update' | 'done' | 'bingo' | 'card' | 'joined' | 'submitted'
+export type FeedKind = 'update' | 'done' | 'bingo' | 'card' | 'joined' | 'submitted' | 'edited'
 
 export interface FeedItem {
   id: number

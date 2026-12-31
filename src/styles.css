@@ -978,6 +978,38 @@ textarea {
   display: block;
 }
 
+.label-list p .link {
+  margin-top: 0.2rem;
+}
+
+.wording > * + * {
+  margin-top: 0.5rem;
+}
+
+.wording > label:first-child {
+  display: block;
+}
+
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  font-weight: 700;
+}
+
+.check input {
+  flex: none;
+  width: 1.35rem;
+  height: 1.35rem;
+  margin: 0.15rem 0 0;
+  accent-color: var(--moss);
+}
+
+.check .small {
+  display: block;
+  font-weight: 400;
+}
+
 .label-row {
   display: grid;
   grid-template-columns: 3fr 2fr;

@@ -25,7 +25,9 @@ goals remaining" list, which drops goals as they are finished.
 
 Each goal can be marked **one-off** ("run a marathon") or **ongoing** ("stretch four times a week"). Cards and the
 hardest goals list can be filtered by kind. The group's creator can set the kind and tag of any submitted goal under
-More, "Label goals", without anyone having to resubmit.
+More, "Label and edit goals", without anyone having to resubmit. From the same screen the creator can change a goal's
+wording even after lists are handed out. Only that goal's difficulty ratings are cleared, so friends rate just that
+one again, and the change is posted in the feed. A goal that is already stamped as done cannot be reworded.
 
 Ongoing goals can only be stamped as done from a date the creator picks under More, so nobody finishes "stretch four
 times a week" in January. It starts as December 31 of the group's year and can be changed at any time. One-off goals
@@ -124,8 +126,8 @@ More detail is in [docs/architecture.md](docs/architecture.md).
   start page instead, paste your personal link (or an invite link) into the box there.
 - Everyone in a group can read every submitted list, check-in and rating average. Individual ratings are private.
 - One site holds up to 5 groups of up to 40 people each. Both numbers are constants at the top of `worker/index.ts`.
-- A list cannot be edited once it has been handed out, and a card cannot be rearranged once it is locked in. Until
-  then the creator can pass an unarranged card to someone else.
+- Once a list has been handed out, only the group's creator can change its wording, one goal at a time. A card cannot
+  be rearranged once it is locked in; until then the creator can pass an unarranged card to someone else.
 
 ## History
 

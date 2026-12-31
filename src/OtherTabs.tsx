@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { GOAL_KINDS, lineName, longDate, type GoalKind } from '../shared/logic.ts'
+import { GOAL_KINDS, MAX_RESOLUTION_LENGTH, lineName, longDate, type GoalKind } from '../shared/logic.ts'
 import type { FeedItem, MemberInfo, ResolutionInfo } from '../shared/types.ts'
 import { api, copyText, disablePush, enablePush, inviteLink, personalLink, pushEnabled } from './api.ts'
 import { cardOf, listOf, memberById, memberStatus, plural, statsOf, submittedGoals, timeAgo, unratedFor } from './derive.ts'
@@ -289,6 +289,19 @@ export function FeedTab() {
               {item.kind === 'card' && <p>Locked in {memberById(state, item.subjectId)?.name ?? 'a friend'}'s card. It is live.</p>}
               {item.kind === 'joined' && <p>{memberById(state, item.authorId)?.isAdmin ? 'Started the group.' : 'Joined the group.'}</p>}
               {item.kind === 'submitted' && <p>Submitted their 25.</p>}
+              {item.kind === 'edited' && (
+                <>
+                  <p>
+                    Changed the wording of one of{' '}
+                    {item.subjectId === item.authorId ? 'their own' : `${memberById(state, item.subjectId)?.name ?? 'a friend'}'s`} goals.
+                  </p>
+                  {goal && (
+                    <button type="button" className="feed-goal" onClick={open}>
+                      {goal.text}
+                    </button>
+                  )}
+                </>
+              )}
             </li>
           )
         })}
@@ -501,7 +514,9 @@ function LabelGoals({ onClose }: { onClose: () => void }) {
   const [show, setShow] = useState<'todo' | 'all'>(() => (submittedGoals(state).some((r) => !r.kind) ? 'todo' : 'all'))
   const [newTag, setNewTag] = useState('')
   // Changes show straight away; the rest of the app catches up on leaving.
-  const [edits, setEdits] = useState<Record<number, Partial<Pick<ResolutionInfo, 'kind' | 'tagId'>>>>({})
+  const [edits, setEdits] = useState<Record<number, Partial<Pick<ResolutionInfo, 'kind' | 'tagId' | 'text' | 'ratingAvg' | 'ratingCount'>>>>({})
+  // The goal whose wording is being changed, if any.
+  const [wording, setWording] = useState<{ id: number; text: string; rerate: boolean; busy: boolean } | null>(null)
   const goals = submittedGoals(state).map((r) => ({ ...r, ...edits[r.id] }))
   const left = goals.filter((r) => !r.kind).length
   // The list is fixed when a filter is picked, so goals do not jump away as they are labelled.
@@ -529,6 +544,22 @@ function LabelGoals({ onClose }: { onClose: () => void }) {
       toast((err as Error).message, 'error')
     }
   }
+  const saveWording = async () => {
+    if (!wording) return
+    setWording({ ...wording, busy: true })
+    try {
+      const result = await api<{ reworded: boolean }>('PATCH', `/admin/resolutions/${wording.id}`, { text: wording.text, rerate: wording.rerate })
+      if (result.reworded) {
+        const text = wording.text.replace(/\s+/g, ' ').trim()
+        setEdits((e) => ({ ...e, [wording.id]: { ...e[wording.id], text, ...(wording.rerate ? { ratingAvg: null, ratingCount: 0 } : {}) } }))
+        toast(wording.rerate ? 'Goal changed. Friends will be asked to rate it again.' : 'Goal changed')
+      }
+      setWording(null)
+    } catch (err) {
+      setWording((w) => (w ? { ...w, busy: false } : w))
+      toast((err as Error).message, 'error')
+    }
+  }
   const addTag = async () => {
     try {
       await api('POST', '/tags', { name: newTag })
@@ -545,10 +576,14 @@ function LabelGoals({ onClose }: { onClose: () => void }) {
       <button type="button" className="link back" onClick={onClose}>
         Back to More
       </button>
-      <h2 className="section-title">Label goals</h2>
+      <h2 className="section-title">Label and edit goals</h2>
       <p className="muted">
         One-off goals are finished once, like running a marathon. Ongoing goals are kept up, like stretching four times a
-        week. Changes save as you tap, and everyone sees them.
+        week. Labels save as you tap, and everyone sees them.
+      </p>
+      <p className="muted small">
+        You can also change a goal's wording, even after lists are handed out. Its place on the card and its check-ins
+        stay as they are.
       </p>
       <p>
         <strong>{left === 0 ? 'Every goal is labelled.' : `${plural(left, 'goal')} still to label.`}</strong>
@@ -577,10 +612,48 @@ function LabelGoals({ onClose }: { onClose: () => void }) {
       <ul className="label-list">
         {shown.map((goal) => (
           <li key={goal.id} className="panel">
-            <p>
-              <span className="muted small">{memberById(state, goal.ownerId)?.name}</span>
-              <strong>{goal.text}</strong>
-            </p>
+            {wording?.id === goal.id ? (
+              <div className="wording">
+                <label htmlFor={`wording-${goal.id}`} className="muted small">
+                  {memberById(state, goal.ownerId)?.name}'s goal
+                </label>
+                <textarea
+                  id={`wording-${goal.id}`}
+                  rows={3}
+                  value={wording.text}
+                  maxLength={MAX_RESOLUTION_LENGTH}
+                  autoFocus
+                  onChange={(e) => setWording({ ...wording, text: e.target.value })}
+                />
+                <label className="check">
+                  <input type="checkbox" checked={wording.rerate} onChange={(e) => setWording({ ...wording, rerate: e.target.checked })} />
+                  <span>
+                    Have friends rate this goal again
+                    <span className="muted small">Untick for a typo fix. Only this goal is affected, not the other 24.</span>
+                  </span>
+                </label>
+                <div className="button-row">
+                  <button className="btn btn-primary" disabled={wording.busy || !wording.text.trim() || wording.text.trim() === goal.text} onClick={saveWording}>
+                    Save wording
+                  </button>
+                  <button className="btn" disabled={wording.busy} onClick={() => setWording(null)}>
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <p>
+                <span className="muted small">{memberById(state, goal.ownerId)?.name}</span>
+                <strong>{goal.text}</strong>
+                {goal.completedAt ? (
+                  <span className="muted small">Stamped as done, so the wording is locked.</span>
+                ) : (
+                  <button type="button" className="link small" onClick={() => setWording({ id: goal.id, text: goal.text, rerate: true, busy: false })}>
+                    Change wording
+                  </button>
+                )}
+              </p>
+            )}
             <div className="label-row">
               <div className="segmented segmented-2" role="group" aria-label={`Kind of goal: ${goal.text}`}>
                 {GOAL_KINDS.map((k) => (
@@ -641,13 +714,13 @@ function AdminPanel({ onLabel }: { onLabel: () => void }) {
       <h2 className="section-title">Run the group</h2>
       <HandOut />
       <div className="panel">
-        <h3>Goal labels</h3>
+        <h3>Goal labels and wording</h3>
         <p>
-          Mark each goal as one-off or ongoing and set its tag, for anyone who has submitted.{' '}
+          Mark each goal as one-off or ongoing, set its tag, or change its wording, for anyone who has submitted.{' '}
           {unlabelled > 0 && <strong>{plural(unlabelled, 'goal')} still to label.</strong>}
         </p>
         <button className="btn btn-primary" onClick={onLabel}>
-          Label goals
+          Label and edit goals
         </button>
       </div>
       <div className="panel">

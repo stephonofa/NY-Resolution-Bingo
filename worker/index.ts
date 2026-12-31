@@ -122,6 +122,7 @@ async function memberInGroup(db: D1Database, me: Me, memberId: number) {
 interface ResolutionRow {
   id: number
   owner_id: number
+  text: string
   kind: GoalKind | null
   tile_pos: number | null
   completed_at: string | null
@@ -132,7 +133,7 @@ interface ResolutionRow {
 async function resolutionInGroup(db: D1Database, me: Me, id: number): Promise<ResolutionRow> {
   const row = await db
     .prepare(
-      `SELECT id, owner_id, kind, tile_pos, completed_at, rating_sum, rating_count FROM resolutions WHERE id = ? AND group_id = ?`,
+      `SELECT id, owner_id, text, kind, tile_pos, completed_at, rating_sum, rating_count FROM resolutions WHERE id = ? AND group_id = ?`,
     )
     .bind(id, me.group_id)
     .first<ResolutionRow>()
@@ -749,8 +750,10 @@ app.patch('/group', async (c) => {
   return c.json({ ok: true })
 })
 
-// Labels on anyone's submitted goal. The wording, card position, ratings and
-// check-ins are never touched here.
+// The group's creator can fix up anyone's submitted goal: its labels and, even
+// after lists are handed out, its wording. The card position and check-ins are
+// never touched. A new wording clears that one goal's difficulty ratings (unless
+// asked not to, for a typo), so friends rate just that goal again.
 app.patch('/admin/resolutions/:id', async (c) => {
   const db = c.env.DB
   const me = c.get('me')
@@ -773,9 +776,28 @@ app.patch('/admin/resolutions/:id', async (c) => {
     }
     statements.push(db.prepare(`UPDATE resolutions SET tag_id = ? WHERE id = ?`).bind(data.tagId as number | null, resolution.id))
   }
-  if (statements.length === 0) fail(400, 'Nothing to change.')
-  await db.batch(statements)
-  return c.json({ ok: true })
+  let reworded = false
+  if (data.text !== undefined) {
+    const text = cleanText(data.text, MAX_RESOLUTION_LENGTH, 'The goal')
+    if (text !== resolution.text) {
+      if (resolution.completed_at) fail(409, 'This goal is already stamped as done, so its wording is locked. The stamp has to come off first.')
+      reworded = true
+      statements.push(db.prepare(`UPDATE resolutions SET text = ? WHERE id = ?`).bind(text, resolution.id))
+      if (data.rerate !== false) {
+        statements.push(db.prepare(`DELETE FROM ratings WHERE resolution_id = ?`).bind(resolution.id))
+        statements.push(db.prepare(`UPDATE resolutions SET rating_sum = 0, rating_count = 0 WHERE id = ?`).bind(resolution.id))
+      }
+      // Posted in the feed, so a change to someone's goal is never silent.
+      statements.push(
+        db
+          .prepare(`INSERT INTO updates (group_id, author_id, kind, resolution_id, subject_id, created_at) VALUES (?, ?, 'edited', ?, ?, ?)`)
+          .bind(me.group_id, me.id, resolution.id, owner.id, nowIso()),
+      )
+    }
+  }
+  if (statements.length === 0 && data.text === undefined) fail(400, 'Nothing to change.')
+  if (statements.length > 0) await db.batch(statements)
+  return c.json({ ok: true, reworded })
 })
 
 app.post('/admin/invite/rotate', async (c) => {
